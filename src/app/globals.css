@@ -1,0 +1,966 @@
+@import "tailwindcss";
+
+/* ============================================================================
+   CLÍNICAS · SISTEMA DE DISEÑO "CLINICAL INSTITUTIONAL"
+   ---------------------------------------------------------------------------
+   Dirección visual: Modern Institutional (confianza, estructura, jerarquía
+   clara) + Data Editorial (la cifra clínica como protagonista).
+   Firma de diseño: línea de pulso (ECG), riel de triage, numerales clínicos
+   monoespaciados y riel temporal de agenda.
+   ========================================================================== */
+
+@theme {
+  /* ---------------------------------------------------------------------
+     1. COLOR · INK (pizarra clínica profunda: estructura y lectura)
+     ------------------------------------------------------------------- */
+  --color-ink-50: #f8fafc;
+  --color-ink-100: #f1f5f9;
+  --color-ink-200: #e2e8f0;
+  --color-ink-300: #cbd5e1;
+  --color-ink-400: #94a3b8;
+  --color-ink-500: #64748b;
+  --color-ink-600: #475569;
+  --color-ink-700: #334155;
+  --color-ink-800: #1e293b;
+  --color-ink-900: #0f172a;
+  --color-ink-950: #090d16;
+
+  /* ---------------------------------------------------------------------
+     2. COLOR · BRAND (verde salvia clínico #1B4332: sobrio y confiable)
+     ------------------------------------------------------------------- */
+  --color-brand-50: #f2f7f4;
+  --color-brand-100: #dfece5;
+  --color-brand-200: #bfd9cc;
+  --color-brand-300: #8fbba5;
+  --color-brand-400: #579377;
+  --color-brand-500: #1b4332;
+  --color-brand-600: #163729;
+  --color-brand-700: #112b20;
+  --color-brand-800: #0d2118;
+  --color-brand-900: #091711;
+
+  /* ---------------------------------------------------------------------
+     3. COLOR · NEUTRALES (lienzo #FAFAFA, pizarra tenue #F8FAFC, bordes #E2E8F0)
+     ------------------------------------------------------------------- */
+  --color-slate-cool-0: #ffffff;
+  --color-slate-cool-25: #fafafa;
+  --color-slate-cool-50: #f8fafc;
+  --color-slate-cool-100: #f1f5f9;
+  --color-slate-cool-200: #e2e8f0;
+  --color-slate-cool-300: #cbd5e1;
+  --color-slate-cool-400: #94a3b8;
+  --color-slate-cool-500: #64748b;
+  --color-slate-cool-600: #475569;
+  --color-slate-cool-700: #334155;
+  --color-slate-cool-800: #1e293b;
+  --color-slate-cool-900: #0f172a;
+
+  /* ---------------------------------------------------------------------
+     4. COLOR · SEMÁNTICA CLÍNICA
+     Reservada exclusivamente para alertas médicas, signos vitales fuera
+     de rango y estados de urgencia o confirmación crítica.
+     ------------------------------------------------------------------- */
+  --color-critical: #dc2626;
+  --color-critical-tint: #fef2f2;
+  --color-critical-line: #fecaca;
+  --color-critical-ink: #991b1b;
+
+  --color-caution: #d97706;
+  --color-caution-tint: #fffbeb;
+  --color-caution-line: #fde68a;
+  --color-caution-ink: #92400e;
+
+  --color-stable: #15803d;
+  --color-stable-tint: #f0fdf4;
+  --color-stable-line: #bbf7d0;
+  --color-stable-ink: #166534;
+
+  --color-focus: #0f4c5c;
+  --color-focus-tint: #f0f7f9;
+  --color-focus-line: #cbe3ea;
+  --color-focus-ink: #0f4c5c;
+
+  --color-quiet: #64748b;
+  --color-quiet-tint: #f8fafc;
+  --color-quiet-line: #e2e8f0;
+  --color-quiet-ink: #475569;
+
+  /* ---------------------------------------------------------------------
+     5. COLOR · ROLES DE APLICACIÓN
+     ------------------------------------------------------------------- */
+  --color-primary: #1b4332;
+  --color-primary-dark: #163729;
+  --color-primary-deep: #112b20;
+  --color-primary-soft: #dfece5;
+  --color-primary-light: #f2f7f4;
+  --color-primary-line: #bfd9cc;
+
+  /* Relleno de acción principal: verde salvia clínico #1B4332 (> 10:1 con blanco) */
+  --color-accent-solid: #1b4332;
+  --color-on-accent: #ffffff;
+  --color-accent-solid-hover: #153527;
+  --color-accent-solid-active: #10281e;
+
+  --color-critical-solid: #dc2626;
+  --color-on-critical: #ffffff;
+  --color-critical-solid-hover: #b91c1c;
+
+  --color-stable-solid: #15803d;
+  --color-on-stable: #ffffff;
+  --color-stable-solid-hover: #166534;
+
+  --color-ink-solid: #0f172a;
+  --color-on-ink: #ffffff;
+  --color-ink-solid-hover: #1e293b;
+
+  /* Navegación lateral serena: pizarra muy tenue #F8FAFC con pastilla activa #FFFFFF */
+  --color-sidebar: #f8fafc;
+  --color-sidebar-footer: #f1f5f9;
+  --color-sidebar-active: #ffffff;
+  --color-sidebar-active-border: #e2e8f0;
+  --color-sidebar-hover: rgb(15 23 42 / 0.04);
+  --color-sidebar-line: #e2e8f0;
+  --color-sidebar-heading: #0f172a;
+  --color-sidebar-text: #475569;
+  --color-sidebar-muted: #64748b;
+  --color-sidebar-icon: #64748b;
+  --color-sidebar-icon-active: #1b4332;
+
+  /* Panel institucional (Auth y tooltips) */
+  --color-panel-ink: #0f1f18;
+  --color-on-panel-ink: #f8fafc;
+  --color-panel-muted: #94a39c;
+  --color-panel-subtle: #64746d;
+  --color-panel-accent: #74c69d;
+
+  /* Titulares y superficies */
+  --color-heading: #0f172a;
+
+  --color-canvas: #fafafa;
+  --color-background: var(--color-canvas);
+  --color-surface: #ffffff;
+  --color-surface-muted: #f8fafc;
+  --color-surface-alt: #f8fafc;
+  --color-surface-sunken: #f1f5f9;
+
+  --color-border: #e2e8f0;
+  --color-border-subtle: #f1f5f9;
+  --color-border-strong: #cbd5e1;
+
+  --color-text: #0f172a;
+  --color-text-primary: #0f172a;
+  /* Verificados sobre #FFFFFF: 7.5:1 (#475569) y 4.6:1 (#64748b) — WCAG AA */
+  --color-text-secondary: #475569;
+  --color-text-tertiary: #64748b;
+  --color-text-inverse: #ffffff;
+
+  --color-secondary: #0f172a;
+  --color-success: var(--color-stable);
+  --color-warning: var(--color-caution);
+  --color-danger: var(--color-critical);
+  --color-info: var(--color-focus);
+
+  /* Velo de diálogos y texturas sutiles */
+  --color-scrim: rgb(15 23 42 / 0.45);
+  --grid-line: rgb(15 23 42 / 0.03);
+  --grid-line-ink: rgb(255 255 255 / 0.04);
+  --grid-line-sidebar: transparent;
+  --skeleton-base: #f1f5f9;
+  --skeleton-sheen: rgb(255 255 255 / 0.85);
+
+  /* ---------------------------------------------------------------------
+     6. TIPOGRAFÍA
+     Display: Instrument Sans (titulares, cifras grandes)
+     Texto:   Inter (interfaz, lectura densa)
+     Datos:   IBM Plex Mono (folios, expedientes, horas, constantes)
+     ------------------------------------------------------------------- */
+  --font-sans: var(--font-inter), ui-sans-serif, system-ui, -apple-system,
+    "Segoe UI", sans-serif;
+  --font-display: var(--font-instrument), var(--font-inter), ui-sans-serif,
+    system-ui, sans-serif;
+  --font-mono: var(--font-plex-mono), ui-monospace, "SFMono-Regular", Menlo,
+    monospace;
+
+  --text-metric: 1.75rem;
+  --text-metric--line-height: 1.05;
+  --text-metric--letter-spacing: -0.03em;
+  --text-metric-lg: 2.5rem;
+  --text-metric-lg--line-height: 1;
+  --text-metric-lg--letter-spacing: -0.035em;
+  --text-display: 2.25rem;
+  --text-display--line-height: 1.08;
+  --text-display--letter-spacing: -0.028em;
+  --text-display-lg: 3rem;
+  --text-display-lg--line-height: 1.04;
+  --text-display-lg--letter-spacing: -0.032em;
+
+  /* ---------------------------------------------------------------------
+     7. RADIO · geometría arquitectónica nítida (sin esquinas burbuja de IA)
+     ------------------------------------------------------------------- */
+  --radius-chip: 5px;
+  --radius-control: 7px;
+  --radius-field: 7px;
+  --radius-card: 10px;
+  --radius-panel: 12px;
+  --radius-dialog: 14px;
+
+  /* ---------------------------------------------------------------------
+     8. ELEVACIÓN · contraste matérico y micro-borde antes que sombra difusa
+     ------------------------------------------------------------------- */
+  --shadow-xs: 0 1px 2px 0 rgb(18 21 20 / 0.035);
+  --shadow-sm: 0 1px 2px 0 rgb(18 21 20 / 0.045),
+    0 1px 1px -0.5px rgb(18 21 20 / 0.03);
+  --shadow-e1: 0 1px 2px 0 rgb(18 21 20 / 0.04),
+    0 1px 1px -0.5px rgb(18 21 20 / 0.03);
+  --shadow-e2: 0 6px 16px -6px rgb(18 21 20 / 0.09),
+    0 1px 3px 0 rgb(18 21 20 / 0.05);
+  --shadow-e3: 0 24px 48px -16px rgb(18 21 20 / 0.2),
+    0 4px 12px -4px rgb(18 21 20 / 0.08);
+  --shadow-rail: inset 2px 0 0 0 currentcolor;
+
+  /* ---------------------------------------------------------------------
+     9. MOVIMIENTO · FÍSICA FLUIDA ESTILO APPLE (HIG / SwiftUI)
+     ------------------------------------------------------------------- */
+  --ease-out-quint: cubic-bezier(0.22, 1, 0.36, 1);
+  --ease-in-out-quint: cubic-bezier(0.83, 0, 0.17, 1);
+  --ease-spring: cubic-bezier(0.34, 1.42, 0.64, 1);
+  /* Curva fluida oficial de hojas y navegación en iOS / macOS */
+  --ease-apple-fluid: cubic-bezier(0.32, 0.72, 0, 1);
+  /* Resorte físico amortiguado (aplicar sólo a transform/scale/translate, nunca a opacity) */
+  --ease-apple-spring: linear(
+    0,
+    0.009,
+    0.035 2.1%,
+    0.141,
+    0.281 6.7%,
+    0.723 12.9%,
+    0.938 16.7%,
+    1.017,
+    1.077,
+    1.108 24.3%,
+    1.115 27%,
+    1.105 31%,
+    1.038 40%,
+    1.008 45%,
+    0.992 52%,
+    0.998 68%,
+    1
+  );
+
+  --animate-fade-in: fade-in 280ms var(--ease-apple-fluid) both;
+  --animate-fade-in-up: apple-enter-up 440ms var(--ease-apple-fluid) both;
+  --animate-fade-in-down: apple-enter-down 360ms var(--ease-apple-fluid) both;
+  --animate-scale-in: scale-in 340ms var(--ease-apple-fluid) both;
+  --animate-slide-in-right: slide-in-right 340ms var(--ease-apple-fluid) both;
+  --animate-slide-up: slide-up 380ms var(--ease-apple-fluid) both;
+  --animate-shimmer: shimmer 1.6s linear infinite;
+  --animate-sweep: sweep 1.3s var(--ease-in-out-quint) infinite;
+  --animate-ecg: ecg 2.4s linear infinite;
+  --animate-pulse-ring: pulse-ring 2s var(--ease-out-quint) infinite;
+  --animate-breathe: breathe 3.6s ease-in-out infinite;
+  --animate-pop: pop 360ms var(--ease-apple-fluid) both;
+  --animate-draw-rail: draw-rail 520ms var(--ease-apple-fluid) both;
+
+  @keyframes fade-in {
+    from {
+      opacity: 0;
+    }
+    to {
+      opacity: 1;
+    }
+  }
+  @keyframes apple-enter-up {
+    from {
+      opacity: 0;
+      transform: translate3d(0, 10px, 0) scale(0.992);
+    }
+    to {
+      opacity: 1;
+      transform: translate3d(0, 0, 0) scale(1);
+    }
+  }
+  @keyframes apple-enter-down {
+    from {
+      opacity: 0;
+      transform: translate3d(0, -8px, 0) scale(0.994);
+    }
+    to {
+      opacity: 1;
+      transform: translate3d(0, 0, 0) scale(1);
+    }
+  }
+  @keyframes scale-in {
+    from {
+      opacity: 0;
+      transform: scale(0.95) translate3d(0, 8px, 0);
+    }
+    to {
+      opacity: 1;
+      transform: scale(1) translate3d(0, 0, 0);
+    }
+  }
+  @keyframes slide-in-right {
+    from {
+      opacity: 0;
+      transform: translate3d(16px, 0, 0);
+    }
+    to {
+      opacity: 1;
+      transform: translate3d(0, 0, 0);
+    }
+  }
+  @keyframes slide-up {
+    from {
+      transform: translate3d(0, 100%, 0);
+    }
+    to {
+      transform: translate3d(0, 0, 0);
+    }
+  }
+  @keyframes shimmer {
+    from {
+      background-position: -160% 0;
+    }
+    to {
+      background-position: 260% 0;
+    }
+  }
+  @keyframes sweep {
+    0% {
+      transform: translateX(-100%) scaleX(0.4);
+    }
+    50% {
+      transform: translateX(0%) scaleX(0.7);
+    }
+    100% {
+      transform: translateX(100%) scaleX(0.4);
+    }
+  }
+  @keyframes ecg {
+    from {
+      stroke-dashoffset: 320;
+    }
+    to {
+      stroke-dashoffset: -320;
+    }
+  }
+  @keyframes pulse-ring {
+    0% {
+      transform: scale(0.85);
+      opacity: 0.7;
+    }
+    70% {
+      transform: scale(2.1);
+      opacity: 0;
+    }
+    100% {
+      transform: scale(2.1);
+      opacity: 0;
+    }
+  }
+  @keyframes breathe {
+    0%,
+    100% {
+      opacity: 0.55;
+    }
+    50% {
+      opacity: 1;
+    }
+  }
+  @keyframes pop {
+    0% {
+      opacity: 0;
+      transform: scale(0.82);
+    }
+    60% {
+      transform: scale(1.04);
+    }
+    100% {
+      opacity: 1;
+      transform: scale(1);
+    }
+  }
+  @keyframes draw-rail {
+    from {
+      transform: scaleY(0);
+    }
+    to {
+      transform: scaleY(1);
+    }
+  }
+}
+
+/* ============================================================================
+   MOTOR DE ICONOGRAFÍA CSS · ICONS8 (`mask` + `currentColor`)
+   ========================================================================== */
+@property --icon-url {
+  syntax: "*";
+  inherits: false;
+}
+
+@keyframes webkit-301609 {}
+
+@supports (
+    (-webkit-nbsp-mode: normal) or (-webkit-touch-callout: none) or
+      (font: -apple-system-body)
+  )
+  and (content-visibility: auto) {
+  @layer webkit-301609-fix {
+    .icon8,
+    ::before,
+    ::after {
+      animation: webkit-301609 0s;
+    }
+  }
+}
+
+/* ============================================================================
+   BASE
+   ========================================================================== */
+@layer base {
+  :root {
+    color-scheme: light dark;
+    accent-color: var(--color-primary);
+  }
+
+  :where(.icon8) {
+    display: inline-block;
+    width: var(--icon-style-size, 1rem);
+    height: var(--icon-style-size, 1rem);
+    background-color: var(--icon-style-color, currentColor);
+    -webkit-mask: var(--icon-url) no-repeat center / contain;
+    mask: var(--icon-url) no-repeat center / contain;
+    vertical-align: calc(
+      0.5cap - var(--icon-style-size, 1rem) / 2 +
+        var(--icon-style-voffset, -0.02em)
+    );
+    flex: none;
+    pointer-events: none;
+    forced-color-adjust: none;
+  }
+
+  * {
+    border-color: var(--color-border);
+  }
+
+  html {
+    -webkit-text-size-adjust: 100%;
+    text-size-adjust: 100%;
+  }
+
+  body {
+    background-color: var(--color-canvas);
+    color: var(--color-text);
+    font-family: var(--font-sans);
+    font-feature-settings: "cv05" 1, "ss01" 1;
+    -webkit-font-smoothing: antialiased;
+    -moz-osx-font-smoothing: grayscale;
+  }
+
+  h1,
+  h2,
+  h3,
+  h4 {
+    font-family: var(--font-display);
+    letter-spacing: -0.018em;
+    text-wrap: balance;
+  }
+
+  /* Foco visible consistente (WCAG 2.2) — nunca se elimina sin reemplazo */
+  :focus-visible {
+    outline: 2px solid var(--color-primary);
+    outline-offset: 2px;
+    border-radius: 4px;
+  }
+
+  ::selection {
+    background-color: var(--color-primary-soft);
+    color: var(--color-primary-deep);
+  }
+
+  /* Numerales tabulares en todo dato clínico */
+  table,
+  time,
+  [data-numeric] {
+    font-variant-numeric: tabular-nums;
+  }
+
+  ::-webkit-scrollbar {
+    width: 10px;
+    height: 10px;
+  }
+  ::-webkit-scrollbar-track {
+    background: transparent;
+  }
+  ::-webkit-scrollbar-thumb {
+    background: var(--color-border-strong);
+    border-radius: 9999px;
+    border: 3px solid transparent;
+    background-clip: content-box;
+  }
+  ::-webkit-scrollbar-thumb:hover {
+    background: var(--color-text-tertiary);
+    background-clip: content-box;
+  }
+}
+
+/* ============================================================================
+   UTILIDADES DE FIRMA
+   ========================================================================== */
+@layer utilities {
+  /* Cifra clínica: mono, tabular, apretada */
+  .num {
+    font-family: var(--font-mono);
+    font-variant-numeric: tabular-nums;
+    letter-spacing: -0.02em;
+    font-feature-settings: "zero" 1;
+  }
+
+  /* Unidad de medida junto a una cifra */
+  .unit {
+    font-family: var(--font-sans);
+    font-size: 0.6875rem;
+    font-weight: 600;
+    letter-spacing: 0.06em;
+    text-transform: uppercase;
+    color: var(--color-text-tertiary);
+  }
+
+  /* Etiqueta de sección (eyebrow) */
+  .eyebrow {
+    font-size: 0.6875rem;
+    font-weight: 700;
+    letter-spacing: 0.1em;
+    text-transform: uppercase;
+    color: var(--color-text-tertiary);
+  }
+
+  /* Papel milimétrico clínico — fondo arquitectónico, no decorativo */
+  .bg-grid-clinical {
+    background-image: linear-gradient(
+        to right,
+        var(--grid-line) 1px,
+        transparent 1px
+      ),
+      linear-gradient(to bottom, var(--grid-line) 1px, transparent 1px);
+    background-size: 28px 28px;
+  }
+
+  .bg-grid-ink {
+    background-image: linear-gradient(
+        to right,
+        var(--grid-line-ink) 1px,
+        transparent 1px
+      ),
+      linear-gradient(to bottom, var(--grid-line-ink) 1px, transparent 1px);
+    background-size: 32px 32px;
+  }
+
+  .bg-grid-sidebar {
+    background-image: linear-gradient(
+        to right,
+        var(--grid-line-sidebar) 1px,
+        transparent 1px
+      ),
+      linear-gradient(to bottom, var(--grid-line-sidebar) 1px, transparent 1px);
+    background-size: 28px 28px;
+  }
+
+  /* Riel de triage: borde izquierdo semántico de 3px */
+  .rail {
+    position: relative;
+  }
+  .rail::before {
+    content: "";
+    position: absolute;
+    inset-block: 0;
+    left: 0;
+    width: 3px;
+    background-color: currentcolor;
+    transform-origin: top;
+  }
+  .rail-animated::before {
+    animation: var(--animate-draw-rail);
+  }
+
+  /* Esqueleto de carga con barrido */
+  .skeleton {
+    background-color: var(--skeleton-base);
+    background-image: linear-gradient(
+      90deg,
+      transparent 0%,
+      var(--skeleton-sheen) 50%,
+      transparent 100%
+    );
+    background-size: 200% 100%;
+    background-repeat: no-repeat;
+    animation: var(--animate-shimmer);
+  }
+
+  /* Entrada escalonada de listas: style={{ "--i": index }} */
+  .stagger {
+    @media (prefers-reduced-motion: no-preference) {
+      animation: var(--animate-fade-in-up);
+      animation-delay: calc(var(--i, 0) * 40ms);
+    }
+  }
+
+  /* Deslizamiento con resorte físico estilo Apple para pastillas activas */
+  .apple-pill-glide {
+    transition:
+      transform 420ms var(--ease-out-quint),
+      width 320ms var(--ease-apple-fluid),
+      height 320ms var(--ease-apple-fluid),
+      opacity 200ms ease-out,
+      background-color 220ms ease-out,
+      border-color 220ms ease-out;
+    transition-timing-function:
+      var(--ease-apple-spring),
+      var(--ease-apple-fluid),
+      var(--ease-apple-fluid),
+      ease-out,
+      ease-out,
+      ease-out;
+    @media (prefers-reduced-motion: reduce) {
+      transition: opacity 150ms ease-out, background-color 150ms ease-out;
+    }
+  }
+
+  /* Respuesta táctil de presión estilo iOS / macOS */
+  .apple-press {
+    transition:
+      transform 260ms var(--ease-apple-fluid),
+      background-color 180ms ease-out,
+      border-color 180ms ease-out,
+      color 180ms ease-out,
+      box-shadow 220ms var(--ease-apple-fluid);
+  }
+  @media (prefers-reduced-motion: no-preference) {
+    .apple-press:active {
+      transform: scale(0.968);
+    }
+  }
+
+  /* Realce fluido en tarjetas interactivas */
+  .lift {
+    transition:
+      transform 340ms var(--ease-out-quint),
+      box-shadow 300ms var(--ease-apple-fluid),
+      border-color 220ms ease-out,
+      background-color 220ms ease-out;
+    transition-timing-function:
+      var(--ease-apple-spring),
+      var(--ease-apple-fluid),
+      ease-out,
+      ease-out;
+  }
+  @media (prefers-reduced-motion: no-preference) {
+    .lift:hover {
+      transform: translate3d(0, -2px, 0);
+      box-shadow: var(--shadow-e2);
+    }
+    .lift:active {
+      transform: translate3d(0, 0, 0) scale(0.99);
+    }
+  }
+
+  /* Barra de progreso indeterminada */
+  .sweep-bar {
+    position: relative;
+    overflow: hidden;
+  }
+  .sweep-bar::after {
+    content: "";
+    position: absolute;
+    inset-block: 0;
+    left: 0;
+    width: 40%;
+    background: linear-gradient(
+      90deg,
+      transparent,
+      var(--color-primary),
+      transparent
+    );
+    animation: var(--animate-sweep);
+  }
+
+  /* Oculta scrollbar manteniendo el scroll (rieles horizontales) */
+  .no-scrollbar {
+    scrollbar-width: none;
+    -ms-overflow-style: none;
+  }
+  .no-scrollbar::-webkit-scrollbar {
+    display: none;
+  }
+}
+
+/* Respaldo para navegadores sin soporte de `linear()` */
+@supports not (transition-timing-function: linear(0, 1)) {
+  :root {
+    --ease-apple-spring: cubic-bezier(0.22, 1, 0.36, 1);
+  }
+}
+
+/* Transiciones suaves de vista (View Transitions API) al alternar tema */
+::view-transition-old(root),
+::view-transition-new(root) {
+  animation-duration: 320ms;
+  animation-timing-function: cubic-bezier(0.32, 0.72, 0, 1);
+}
+
+/* ============================================================================
+   MOVIMIENTO REDUCIDO — conserva transiciones de color/opacidad sin saltos
+   bruscos y desactiva desplazamientos espaciales y animaciones continuas
+   ========================================================================== */
+@media (prefers-reduced-motion: reduce) {
+  html {
+    scroll-behavior: auto;
+  }
+
+  .skeleton,
+  .sweep-bar::after,
+  .animate-ecg,
+  .animate-pulse-ring,
+  .animate-breathe {
+    animation: none !important;
+  }
+
+  .skeleton {
+    background-image: none;
+  }
+
+  .animate-fade-in-up,
+  .animate-fade-in-down,
+  .animate-scale-in,
+  .animate-slide-in-right,
+  .animate-slide-up,
+  .animate-pop {
+    animation: fade-in 180ms ease-out both !important;
+  }
+}
+
+/* ============================================================================
+   TEMA OSCURO · "ANODIZED OBSIDIAN & MINERAL JADE"
+   ---------------------------------------------------------------------------
+   Sin capa (`@layer`) a propósito: así gana siempre a los tokens que Tailwind
+   emite en `:root`. El tema se fija en `<html data-theme>` antes del primer
+   pintado, y además tiene respaldo CSS puro vía `prefers-color-scheme: dark`
+   cuando no se ha forzado `light`.
+   ========================================================================== */
+:root[data-theme="dark"] {
+  color-scheme: dark;
+
+  /* ---- Superficies: obsidiana mate y grafito anodizado ---- */
+  --color-canvas: #0a0c0b;
+  --color-background: #0a0c0b;
+  --color-surface: #111413;
+  --color-surface-muted: #161a18;
+  --color-surface-alt: #161a18;
+  --color-surface-sunken: #1c211f;
+
+  /* ---- Bordes: aristas de grafito de bajo deslumbramiento ---- */
+  --color-border: #232926;
+  --color-border-subtle: #191e1c;
+  --color-border-strong: #323a36;
+
+  /* ---- Texto: tiza cálida y plata mineral ---- */
+  --color-text: #e4e7e3;
+  --color-text-primary: #e4e7e3;
+  --color-text-secondary: #9ba39f;
+  --color-text-tertiary: #717a75;
+  --color-text-inverse: #0a0c0b;
+  --color-heading: #f2f4f1;
+
+  /* ---- Marca: jade mineral luminoso (sin cian neón) ---- */
+  --color-primary: #4cc39a;
+  --color-primary-dark: #6bd1ad;
+  --color-primary-deep: #9de3c9;
+  --color-primary-soft: #132b22;
+  --color-primary-light: #0e2019;
+  --color-primary-line: #1f4738;
+
+  /* ---- Rellenos de acción: polaridad invertida con contraste ≥ 7:1 ---- */
+  --color-accent-solid: #42b88f;
+  --color-on-accent: #061811;
+  --color-accent-solid-hover: #59c6a0;
+  --color-accent-solid-active: #73d3b1;
+
+  --color-critical-solid: #e65a70;
+  --color-on-critical: #26060c;
+  --color-critical-solid-hover: #ef7689;
+
+  --color-stable-solid: #35b287;
+  --color-on-stable: #041b12;
+  --color-stable-solid-hover: #50c29a;
+
+  --color-ink-solid: #202624;
+  --color-on-ink: #ecf0ed;
+  --color-ink-solid-hover: #2a322f;
+
+  /* ---- Semántica clínica: tintes profundos calibrados ---- */
+  --color-critical: #f06a7e;
+  --color-critical-tint: #231115;
+  --color-critical-line: #471e26;
+  --color-critical-ink: #f9a8b4;
+
+  --color-caution: #e59a38;
+  --color-caution-tint: #22190d;
+  --color-caution-line: #443116;
+  --color-caution-ink: #f3c47e;
+
+  --color-stable: #3cc194;
+  --color-stable-tint: #0d231b;
+  --color-stable-line: #1a4234;
+  --color-stable-ink: #7ddfbc;
+
+  --color-focus: #6ea1e8;
+  --color-focus-tint: #111b29;
+  --color-focus-line: #213652;
+  --color-focus-ink: #a3c6f5;
+
+  --color-quiet: #717a75;
+  --color-quiet-tint: #161a18;
+  --color-quiet-line: #262c29;
+  --color-quiet-ink: #9ba39f;
+
+  --color-success: #3cc194;
+  --color-warning: #e59a38;
+  --color-danger: #f06a7e;
+  --color-info: #6ea1e8;
+
+  /* ---- Navegación lateral en oscuro: cabina de carbón profundo ---- */
+  --color-sidebar: #0d0f0e;
+  --color-sidebar-footer: #090b0a;
+  --color-sidebar-active: #181d1b;
+  --color-sidebar-active-border: rgb(255 255 255 / 0.09);
+  --color-sidebar-hover: rgb(255 255 255 / 0.045);
+  --color-sidebar-line: #1e2321;
+  --color-sidebar-heading: #f2f4f1;
+  --color-sidebar-text: #a3aba7;
+  --color-sidebar-muted: #6c7570;
+  --color-sidebar-icon: #757f7a;
+  --color-sidebar-icon-active: #52c79e;
+
+  /* ---- Paneles institucionales ---- */
+  --color-panel-ink: #141917;
+  --color-on-panel-ink: #f2f4f1;
+  --color-panel-muted: #9ca6a1;
+  --color-panel-subtle: #6e7873;
+  --color-panel-accent: #5cc9a2;
+  --color-secondary: #161c1a;
+
+  /* ---- Texturas y velos ---- */
+  --color-scrim: rgb(3 5 4 / 0.74);
+  --grid-line: rgb(255 255 255 / 0.032);
+  --grid-line-ink: rgb(255 255 255 / 0.038);
+  --grid-line-sidebar: rgb(255 255 255 / 0.025);
+  --skeleton-base: #1c211f;
+  --skeleton-sheen: rgb(255 255 255 / 0.06);
+
+  /* ---- Elevación: bisel especular superior + sombra profunda ---- */
+  --shadow-xs: 0 1px 2px 0 rgb(0 0 0 / 0.35);
+  --shadow-sm: inset 0 1px 0 0 rgb(255 255 255 / 0.03),
+    0 1px 2px 0 rgb(0 0 0 / 0.4);
+  --shadow-e1: inset 0 1px 0 0 rgb(255 255 255 / 0.035),
+    0 1px 2px 0 rgb(0 0 0 / 0.45);
+  --shadow-e2: inset 0 1px 0 0 rgb(255 255 255 / 0.045),
+    0 8px 20px -6px rgb(0 0 0 / 0.6),
+    0 2px 4px 0 rgb(0 0 0 / 0.4);
+  --shadow-e3: inset 0 1px 0 0 rgb(255 255 255 / 0.06),
+    0 28px 56px -16px rgb(0 0 0 / 0.78),
+    0 6px 16px -4px rgb(0 0 0 / 0.5);
+}
+
+/* Respaldo CSS sin dependencia de JS cuando el sistema prefiere modo oscuro */
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) {
+    color-scheme: dark;
+    --color-canvas: #0a0c0b;
+    --color-background: #0a0c0b;
+    --color-surface: #111413;
+    --color-surface-muted: #161a18;
+    --color-surface-alt: #161a18;
+    --color-surface-sunken: #1c211f;
+    --color-border: #232926;
+    --color-border-subtle: #191e1c;
+    --color-border-strong: #323a36;
+    --color-text: #e4e7e3;
+    --color-text-primary: #e4e7e3;
+    --color-text-secondary: #9ba39f;
+    --color-text-tertiary: #717a75;
+    --color-text-inverse: #0a0c0b;
+    --color-heading: #f2f4f1;
+    --color-primary: #4cc39a;
+    --color-primary-dark: #6bd1ad;
+    --color-primary-deep: #9de3c9;
+    --color-primary-soft: #132b22;
+    --color-primary-light: #0e2019;
+    --color-primary-line: #1f4738;
+    --color-accent-solid: #42b88f;
+    --color-on-accent: #061811;
+    --color-accent-solid-hover: #59c6a0;
+    --color-accent-solid-active: #73d3b1;
+    --color-critical-solid: #e65a70;
+    --color-on-critical: #26060c;
+    --color-critical-solid-hover: #ef7689;
+    --color-stable-solid: #35b287;
+    --color-on-stable: #041b12;
+    --color-stable-solid-hover: #50c29a;
+    --color-ink-solid: #202624;
+    --color-on-ink: #ecf0ed;
+    --color-ink-solid-hover: #2a322f;
+    --color-critical: #f06a7e;
+    --color-critical-tint: #231115;
+    --color-critical-line: #471e26;
+    --color-critical-ink: #f9a8b4;
+    --color-caution: #e59a38;
+    --color-caution-tint: #22190d;
+    --color-caution-line: #443116;
+    --color-caution-ink: #f3c47e;
+    --color-stable: #3cc194;
+    --color-stable-tint: #0d231b;
+    --color-stable-line: #1a4234;
+    --color-stable-ink: #7ddfbc;
+    --color-focus: #6ea1e8;
+    --color-focus-tint: #111b29;
+    --color-focus-line: #213652;
+    --color-focus-ink: #a3c6f5;
+    --color-quiet: #717a75;
+    --color-quiet-tint: #161a18;
+    --color-quiet-line: #262c29;
+    --color-quiet-ink: #9ba39f;
+    --color-success: #3cc194;
+    --color-warning: #e59a38;
+    --color-danger: #f06a7e;
+    --color-info: #6ea1e8;
+    --color-sidebar: #0d0f0e;
+    --color-sidebar-footer: #090b0a;
+    --color-sidebar-active: #181d1b;
+    --color-sidebar-active-border: rgb(255 255 255 / 0.09);
+    --color-sidebar-hover: rgb(255 255 255 / 0.045);
+    --color-sidebar-line: #1e2321;
+    --color-sidebar-heading: #f2f4f1;
+    --color-sidebar-text: #a3aba7;
+    --color-sidebar-muted: #6c7570;
+    --color-sidebar-icon: #757f7a;
+    --color-sidebar-icon-active: #52c79e;
+    --color-panel-ink: #141917;
+    --color-on-panel-ink: #f2f4f1;
+    --color-panel-muted: #9ca6a1;
+    --color-panel-subtle: #6e7873;
+    --color-panel-accent: #5cc9a2;
+    --color-secondary: #161c1a;
+    --color-scrim: rgb(3 5 4 / 0.74);
+    --grid-line: rgb(255 255 255 / 0.032);
+    --grid-line-ink: rgb(255 255 255 / 0.038);
+    --grid-line-sidebar: rgb(255 255 255 / 0.025);
+    --skeleton-base: #1c211f;
+    --skeleton-sheen: rgb(255 255 255 / 0.06);
+  }
+}
+
+/* El tema claro declara su esquema para que los controles nativos y las barras
+   de desplazamiento del sistema acompañen a la interfaz. */
+:root[data-theme="light"] {
+  color-scheme: light;
+}
