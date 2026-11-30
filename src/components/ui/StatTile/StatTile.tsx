@@ -3,6 +3,7 @@
 import React from "react";
 import Link from "next/link";
 import { ArrowUpRight } from "@/components/ui/Icons";
+import { NumberTicker } from "@/components/motion";
 import { cn } from "@/lib/utils";
 
 export type StatTone =
@@ -59,7 +60,6 @@ export const StatTile: React.FC<StatTileProps> = ({
   index = 0,
   className,
 }) => {
-  const display = value.toFixed(decimals);
   const alertDot = value > 0 ? ALERT_DOT[tone] : undefined;
 
   const body = (
@@ -88,17 +88,16 @@ export const StatTile: React.FC<StatTileProps> = ({
       </div>
 
       <div className="mt-3 flex items-baseline gap-2">
-        <span
-          data-numeric
+        <NumberTicker
+          value={value}
+          decimals={decimals}
           className={cn(
             "num text-[1.875rem] leading-none font-semibold tracking-[-0.03em]",
             tone === "critical" && value > 0
               ? "text-critical-ink"
               : "text-heading"
           )}
-        >
-          {display}
-        </span>
+        />
         {unit && (
           <span className="text-xs font-medium text-text-tertiary">{unit}</span>
         )}

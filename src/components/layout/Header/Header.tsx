@@ -1,7 +1,6 @@
 "use client";
 
-import React, { useMemo, useState } from "react";
-import { useRouter } from "next/navigation";
+import React, { useCallback, useMemo, useState } from "react";
 import {
   Bell,
   Building2,
@@ -12,8 +11,7 @@ import {
   Menu,
   RefreshCw,
   RotateCcw,
-  ShieldCheck,
-  UserCog,
+  UserRound,
 } from "@/components/ui/Icons";
 import { Dropdown } from "@/components/ui/Dropdown";
 import { Avatar } from "@/components/ui/Avatar";
@@ -21,22 +19,53 @@ import { ConfirmDialog } from "@/components/ui/ConfirmDialog";
 import { useToast } from "@/components/ui/Toast";
 import { ThemeToggle } from "../Theme";
 import { AboutModal } from "../AboutModal";
+import { ProfileModal } from "../ProfileModal";
+import { NotificationsModal } from "../NotificationsModal";
 import { useSession } from "@/features/auth/context";
+import { INITIAL_NOTIFICATIONS } from "@/features/notifications/data";
+import type { ClinicalNotification } from "@/features/notifications/types";
 import { formatLongDate, getToday } from "@/lib/clinicalDate";
 import { useMounted } from "@/lib/hooks";
 
 export interface HeaderProps {
   onToggleSidebar: () => void;
+  onOpenBranchSettings: () => void;
 }
 
-export const Header: React.FC<HeaderProps> = ({ onToggleSidebar }) => {
-  const router = useRouter();
+export const Header: React.FC<HeaderProps> = ({
+  onToggleSidebar,
+  onOpenBranchSettings,
+}) => {
   const { user, demoUsers, switchUser, logout, resetDemo } = useSession();
   const { toast } = useToast();
   const mounted = useMounted();
-  const [hasNotifications, setHasNotifications] = useState(true);
+  const [notifications, setNotifications] = useState<ClinicalNotification[]>(
+    INITIAL_NOTIFICATIONS
+  );
   const [confirmReset, setConfirmReset] = useState(false);
   const [isAboutOpen, setIsAboutOpen] = useState(false);
+  const [isProfileOpen, setIsProfileOpen] = useState(false);
+  const [isNotificationsOpen, setIsNotificationsOpen] = useState(false);
+
+  const unreadCount = notifications.filter((item) => item.unread).length;
+
+  const closeProfile = useCallback(() => setIsProfileOpen(false), []);
+  const closeNotifications = useCallback(
+    () => setIsNotificationsOpen(false),
+    []
+  );
+
+  const markNotificationRead = (id: string) =>
+    setNotifications((items) =>
+      items.map((item) =>
+        item.id === id ? { ...item, unread: false } : item
+      )
+    );
+
+  const markAllNotificationsRead = () =>
+    setNotifications((items) =>
+      items.map((item) => (item.unread ? { ...item, unread: false } : item))
+    );
 
   /* La fecha se resuelve tras montar: el HTML estático no puede conocer "hoy". */
   const todayLabel = useMemo(
@@ -51,9 +80,9 @@ export const Header: React.FC<HeaderProps> = ({ onToggleSidebar }) => {
       { id: "heading-session", label: "Sesión activa", heading: true },
       {
         id: "profile",
-        label: user ? `${user.name} · ${user.role}` : "Cargando…",
-        icon: <UserCog className="size-4" />,
-        disabled: true,
+        label: "Ver mi perfil",
+        icon: <UserRound className="size-4" />,
+        onClick: () => setIsProfileOpen(true),
       },
       { id: "heading-roles", label: "Cambiar de perfil", heading: true },
       ...switchable.map((candidate) => ({
@@ -72,9 +101,9 @@ export const Header: React.FC<HeaderProps> = ({ onToggleSidebar }) => {
       { id: "heading-platform", label: "Plataforma", heading: true },
       {
         id: "institution",
-        label: "Configuración institucional",
-        icon: <ShieldCheck className="size-4" />,
-        onClick: () => router.push("/configuracion-inicial"),
+        label: "Sede y consultorios",
+        icon: <Building2 className="size-4" />,
+        onClick: onOpenBranchSettings,
       },
       {
         id: "about",
@@ -97,7 +126,7 @@ export const Header: React.FC<HeaderProps> = ({ onToggleSidebar }) => {
         onClick: logout,
       },
     ];
-  }, [demoUsers, user, switchUser, toast, router, logout]);
+  }, [demoUsers, user, switchUser, toast, onOpenBranchSettings, logout]);
 
   return (
     <>
@@ -142,28 +171,26 @@ export const Header: React.FC<HeaderProps> = ({ onToggleSidebar }) => {
 
           <div aria-hidden="true" className="hidden h-4 w-px bg-border lg:block" />
 
-          <ThemeToggle size="sm" className="hidden sm:inline-grid" />
+          <ThemeToggle size="sm" className="max-sm:hidden" />
 
           <button
             type="button"
-            onClick={() => {
-              setHasNotifications(false);
-              toast({
-                tone: "info",
-                title: "Centro de avisos clínicos al día",
-                description:
-                  "Se notificará aquí únicamente ante resultados críticos o cambios urgentes en sala.",
-              });
-            }}
-            aria-label="Avisos clínicos"
-            className="relative grid size-8 cursor-pointer place-items-center rounded-control text-text-secondary transition-colors duration-150 hover:bg-surface-sunken hover:text-text-primary"
+            onClick={() => setIsNotificationsOpen(true)}
+            aria-label={
+              unreadCount > 0
+                ? `Avisos clínicos, ${unreadCount} sin leer`
+                : "Avisos clínicos"
+            }
+            className="relative grid size-9 cursor-pointer place-items-center rounded-control text-text-secondary transition-colors duration-150 hover:bg-surface-sunken hover:text-text-primary focus:outline-none focus-visible:ring-2 focus-visible:ring-primary/35"
           >
             <Bell className="size-4" />
-            {hasNotifications && (
+            {unreadCount > 0 && (
               <span
                 aria-hidden="true"
-                className="absolute top-1.5 right-1.5 size-1.5 rounded-full bg-primary ring-2 ring-surface"
-              />
+                className="absolute -top-0.5 -right-0.5 grid h-[1.125rem] min-w-[1.125rem] place-items-center rounded-full bg-accent-solid px-1 text-[0.5625rem] leading-none font-bold text-on-accent ring-2 ring-surface"
+              >
+                {unreadCount > 9 ? "9+" : unreadCount}
+              </span>
             )}
           </button>
 
@@ -210,6 +237,16 @@ export const Header: React.FC<HeaderProps> = ({ onToggleSidebar }) => {
       />
 
       <AboutModal isOpen={isAboutOpen} onClose={() => setIsAboutOpen(false)} />
+
+      <ProfileModal isOpen={isProfileOpen} onClose={closeProfile} />
+
+      <NotificationsModal
+        isOpen={isNotificationsOpen}
+        onClose={closeNotifications}
+        notifications={notifications}
+        onMarkRead={markNotificationRead}
+        onMarkAllRead={markAllNotificationsRead}
+      />
     </>
   );
 };

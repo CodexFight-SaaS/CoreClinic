@@ -1,4 +1,7 @@
+"use client";
+
 import React from "react";
+import { Label, Radio, RadioGroup as HeroRadioGroup } from "@heroui/react";
 import { cn } from "@/lib/utils";
 import { FIELD_LABEL } from "../Input/Input";
 
@@ -7,95 +10,103 @@ export interface RadioOption {
   label: string;
   description?: string;
   icon?: React.ReactNode;
+  disabled?: boolean;
 }
 
 export interface RadioGroupProps {
   name: string;
   options: RadioOption[];
   value?: string;
+  defaultValue?: string;
   onChange?: (value: string) => void;
   className?: string;
   orientation?: "horizontal" | "vertical";
   label?: string;
+  disabled?: boolean;
+  required?: boolean;
 }
+
+/**
+ * Tarjeta seleccionable: el borde y el fondo responden a la selección, de modo
+ * que la opción activa se lee de un vistazo sin depender sólo del círculo.
+ */
+const CARD =
+  "flex w-full cursor-pointer items-start gap-2.5 rounded-field border border-border bg-surface p-3 " +
+  "transition-[border-color,background-color,box-shadow] duration-150 ease-out-quint " +
+  "data-[hovered=true]:border-border-strong data-[hovered=true]:bg-surface-muted " +
+  "group-data-[selected]:border-primary group-data-[selected]:bg-primary-light group-data-[selected]:shadow-e1 " +
+  "group-data-[disabled=true]:cursor-not-allowed";
 
 export const RadioGroup: React.FC<RadioGroupProps> = ({
   name,
   options,
   value,
+  defaultValue,
   onChange,
   className,
   orientation = "vertical",
   label,
+  disabled,
+  required,
 }) => (
   <div className={cn("space-y-2", className)}>
-    {label && <span className={FIELD_LABEL}>{label}</span>}
-
-    <div
-      role="radiogroup"
-      aria-label={label}
-      className={cn(
-        "gap-2.5",
-        orientation === "horizontal"
-          ? "flex flex-wrap items-stretch"
-          : "flex flex-col"
-      )}
+    <HeroRadioGroup
+      /* Sólo sin etiqueta visible: con `Label` dentro, react-aria asocia el
+         nombre accesible del grupo sin recurrir a un `aria-label` suelto. */
+      aria-label={label ? undefined : name}
+      className="flex flex-col gap-2"
+      defaultValue={defaultValue}
+      isDisabled={disabled}
+      isRequired={required}
+      name={name}
+      orientation={orientation}
+      value={value}
+      onChange={onChange}
     >
-      {options.map((option) => {
-        const isSelected = value === option.value;
+      {/* El asterisco de obligatorio lo pone HeroUI con un ::after sobre
+          `.label`; repetirlo aquí lo duplicaría. */}
+      {label && <Label className={FIELD_LABEL}>{label}</Label>}
 
-        return (
-          <label
+      <div
+        className={cn(
+          "gap-2.5",
+          orientation === "horizontal"
+            ? "flex flex-wrap items-stretch"
+            : "flex flex-col"
+        )}
+      >
+        {options.map((option) => (
+          <Radio
             key={option.value}
-            className={cn(
-              "group relative flex flex-1 cursor-pointer items-start gap-2.5 rounded-field border bg-surface p-3",
-              "transition-[border-color,background-color,box-shadow] duration-150 ease-out-quint",
-              isSelected
-                ? "border-primary bg-primary-light shadow-e1"
-                : "border-border hover:border-border-strong hover:bg-surface-muted"
-            )}
+            className="group flex-1"
+            isDisabled={option.disabled}
+            value={option.value}
           >
-            <input
-              type="radio"
-              name={name}
-              value={option.value}
-              checked={isSelected}
-              onChange={() => onChange?.(option.value)}
-              className="peer sr-only"
-            />
+            <Radio.Content className={CARD}>
+              <Radio.Control className="mt-0.5 size-[1.125rem] rounded-full">
+                <Radio.Indicator />
+              </Radio.Control>
 
-            <span
-              aria-hidden="true"
-              className={cn(
-                "mt-0.5 grid size-[1.125rem] shrink-0 place-items-center rounded-full border transition-colors duration-150",
-                isSelected
-                  ? "border-accent-solid bg-accent-solid"
-                  : "border-border-strong bg-surface group-hover:border-primary/50",
-                "peer-focus-visible:ring-[3px] peer-focus-visible:ring-primary/25"
-              )}
-            >
-              <span
-                className={cn(
-                  "size-1.5 rounded-full bg-on-accent transition-transform duration-150 ease-spring",
-                  isSelected ? "scale-100" : "scale-0"
-                )}
-              />
-            </span>
-
-            <span className="text-left">
-              <span className="flex items-center gap-1.5 text-sm leading-snug font-medium text-text-primary">
-                {option.icon}
-                {option.label}
-              </span>
-              {option.description && (
-                <span className="mt-0.5 block text-xs leading-relaxed text-text-secondary">
-                  {option.description}
+              <span className="min-w-0 text-left">
+                <span
+                  data-slot="label"
+                  className="flex items-center gap-1.5 text-sm leading-snug font-medium text-text-primary"
+                >
+                  {option.icon}
+                  {option.label}
                 </span>
-              )}
-            </span>
-          </label>
-        );
-      })}
-    </div>
+                {option.description && (
+                  <span className="mt-0.5 block text-xs leading-relaxed text-text-secondary">
+                    {option.description}
+                  </span>
+                )}
+              </span>
+            </Radio.Content>
+          </Radio>
+        ))}
+      </div>
+    </HeroRadioGroup>
   </div>
 );
+
+RadioGroup.displayName = "RadioGroup";

@@ -12,6 +12,7 @@ import type { User } from "../types";
 import { authService, getHomeRouteForRole } from "../services/authService";
 import {
   createSnapshotReader,
+  createActiveSessionReader,
   subscribeToStore,
   STORAGE_KEYS,
 } from "@/lib/storage";
@@ -32,10 +33,7 @@ interface SessionContextValue {
 const SessionContext = createContext<SessionContextValue | null>(null);
 
 /* Lectura memoizada: `useSyncExternalStore` exige referencias estables. */
-const readSession = createSnapshotReader<User | null>(
-  STORAGE_KEYS.session,
-  () => null
-);
+const readSession = createActiveSessionReader<User | null>(() => null);
 const readUsers = createSnapshotReader<User[]>(STORAGE_KEYS.users, () => []);
 
 const noSession = () => null;

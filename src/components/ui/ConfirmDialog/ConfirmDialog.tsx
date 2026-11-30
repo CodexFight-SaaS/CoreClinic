@@ -59,6 +59,9 @@ export const ConfirmDialog: React.FC<ConfirmDialogProps> = ({
       onClose={onClose}
       size="sm"
       hideCloseButton
+      /* El título vive dentro del cuerpo, junto al icono de variante, así que
+         el diálogo necesita que se lo demos aparte como nombre accesible. */
+      ariaLabel={title}
       footer={
         <>
           <Button

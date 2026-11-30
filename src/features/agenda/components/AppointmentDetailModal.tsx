@@ -365,17 +365,23 @@ const AppointmentDetailContent: React.FC<AppointmentDetailContentProps> = ({
             <div className="pt-2 border-t border-border flex flex-col sm:flex-row items-stretch sm:items-center justify-between gap-3">
               <div className="flex items-center gap-2">
                 <span className="text-xs text-text-secondary font-medium">Cambiar estado a:</span>
-                <select
+                <Select
+                  aria-label="Cambiar estado de la cita"
+                  name="appointment-status"
                   value={appointment.status}
-                  onChange={(e) => handleStatusChange(e.target.value as AppointmentStatus)}
-                  className="text-xs font-medium bg-surface text-secondary border border-border rounded-lg px-2.5 py-1.5 cursor-pointer focus:ring-[3px] focus:ring-primary/15 focus:border-primary focus:outline-none"
-                >
-                  <option value="Programada">Programada</option>
-                  <option value="Confirmada">Confirmada</option>
-                  <option value="En espera">En espera</option>
-                  <option value="En consulta">En consulta</option>
-                  <option value="Completada">Completada</option>
-                </select>
+                  onChange={(event) =>
+                    handleStatusChange(event.target.value as AppointmentStatus)
+                  }
+                  options={[
+                    { value: "Programada", label: "Programada" },
+                    { value: "Confirmada", label: "Confirmada" },
+                    { value: "En espera", label: "En espera" },
+                    { value: "En consulta", label: "En consulta" },
+                    { value: "Completada", label: "Completada" },
+                  ]}
+                  containerClassName="w-44"
+                  className="h-9 text-xs font-medium"
+                />
               </div>
 
               <Button

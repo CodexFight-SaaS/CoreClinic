@@ -2,17 +2,15 @@
 
 import React, { useState } from "react";
 import Link from "next/link";
-import {
-  AlertCircle,
-  ArrowLeft,
-  CheckCircle2,
-  Info,
-  KeyRound,
-  Mail,
-} from "@/components/ui/Icons";
+import { useRouter } from "next/navigation";
+import { ArrowLeft, CheckCircle2, KeyRound } from "@/components/ui/Icons";
 import { authService } from "@/features/auth/services/authService";
-import { Button, LinkButton } from "@/components/ui/Button";
-import { Input } from "@/components/ui/Input";
+import { Button } from "@heroui/react";
+import {
+  ClinicField,
+  ClinicNotice,
+  ClinicSubmit,
+} from "@/components/heroui/ClinicControls";
 import { Progress } from "@/components/ui/Progress";
 
 type Step = "request" | "reset" | "done";
@@ -39,6 +37,7 @@ const STEP_META: Record<Step, { index: number; title: string; description: strin
   };
 
 export default function RecuperarAccesoPage() {
+  const router = useRouter();
   const [step, setStep] = useState<Step>("request");
   const [email, setEmail] = useState("");
   const [newPassword, setNewPassword] = useState("");
@@ -87,6 +86,11 @@ export default function RecuperarAccesoPage() {
       return;
     }
 
+    const saved = authService.resetPassword(email, newPassword);
+    if (!saved.success) {
+      setError(saved.message);
+      return;
+    }
     setStep("done");
   };
 
@@ -111,83 +115,56 @@ export default function RecuperarAccesoPage() {
         />
       </header>
 
-      {error && (
-        <div
-          role="alert"
-          className="animate-fade-in-down flex items-start gap-2.5 rounded-card border border-critical-line bg-critical-tint px-3.5 py-3 text-xs leading-relaxed text-critical-ink"
-        >
-          <AlertCircle className="mt-px size-4 shrink-0 text-critical" />
-          <span>{error}</span>
-        </div>
-      )}
+      {error && <ClinicNotice status="danger">{error}</ClinicNotice>}
 
       {step === "request" && (
         <form onSubmit={handleRequest} className="space-y-4" noValidate>
-          <Input
+          <ClinicField
             label="Correo institucional"
             name="recovery-email"
             type="email"
             autoComplete="username"
             placeholder="dra.alarcon@hospitalmetropolitano.com"
             value={email}
-            onChange={(event) => setEmail(event.target.value)}
-            leftIcon={<Mail className="size-4" />}
+            onChange={setEmail}
             required
           />
 
-          <div className="flex items-start gap-2.5 rounded-card border border-focus-line bg-focus-tint px-3.5 py-3 text-xs leading-relaxed text-focus-ink">
-            <Info className="mt-px size-4 shrink-0 text-focus" />
-            <span>
-              En esta demostración la validación se simula localmente: el envío
-              real de correo requiere integrar un proveedor SMTP o transaccional
-              en la infraestructura hospitalaria.
-            </span>
-          </div>
+          <ClinicNotice status="accent">
+            En esta demostración la cuenta se verifica en este navegador. La
+            nueva contraseña queda guardada en LocalStorage.
+          </ClinicNotice>
 
-          <Button
-            type="submit"
-            size="lg"
-            className="w-full"
-            isLoading={isLoading}
-          >
-            Verificar cuenta
-          </Button>
+          <ClinicSubmit pending={isLoading}>Verificar cuenta</ClinicSubmit>
         </form>
       )}
 
       {step === "reset" && (
         <form onSubmit={handleReset} className="space-y-4" noValidate>
-          {message && (
-            <div className="flex items-start gap-2.5 rounded-card border border-stable-line bg-stable-tint px-3.5 py-3 text-xs leading-relaxed text-stable-ink">
-              <CheckCircle2 className="mt-px size-4 shrink-0 text-stable" />
-              <span>{message}</span>
-            </div>
-          )}
+          {message && <ClinicNotice status="success">{message}</ClinicNotice>}
 
-          <Input
+          <ClinicField
             label="Nueva contraseña"
             name="new-password"
             type="password"
             autoComplete="new-password"
             placeholder="Mínimo 6 caracteres"
             value={newPassword}
-            onChange={(event) => setNewPassword(event.target.value)}
+            onChange={setNewPassword}
             required
           />
-          <Input
+          <ClinicField
             label="Confirmar nueva contraseña"
             name="new-password-confirm"
             type="password"
             autoComplete="new-password"
             placeholder="Repita la nueva contraseña"
             value={confirmPassword}
-            onChange={(event) => setConfirmPassword(event.target.value)}
+            onChange={setConfirmPassword}
             required
           />
 
-          <Button type="submit" size="lg" className="w-full">
-            Actualizar contraseña
-          </Button>
+          <ClinicSubmit>Actualizar contraseña</ClinicSubmit>
         </form>
       )}
 
@@ -197,12 +174,12 @@ export default function RecuperarAccesoPage() {
             <CheckCircle2 className="size-7" />
           </span>
           <p className="text-sm leading-relaxed text-text-secondary">
-            Su clave de acceso fue actualizada. Ya puede entrar a su espacio de
-            trabajo institucional.
+            Su clave de acceso fue actualizada en este navegador. Ya puede
+            entrar a su espacio de trabajo institucional.
           </p>
-          <LinkButton href="/login" size="lg" className="w-full">
+          <Button fullWidth size="lg" onPress={() => router.push("/login")}>
             Ir a iniciar sesión
-          </LinkButton>
+          </Button>
         </div>
       )}
 

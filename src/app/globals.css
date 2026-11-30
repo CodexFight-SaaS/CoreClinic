@@ -1,4 +1,5 @@
 @import "tailwindcss";
+@import "@heroui/styles";
 
 /* ============================================================================
    CLÍNICAS · SISTEMA DE DISEÑO "CLINICAL INSTITUTIONAL"
@@ -701,7 +702,162 @@
   }
 }
 
-/* Transiciones suaves de vista (View Transitions API) al alternar tema */
+/* Haz de borde: un trazo de salvia recorre una sola superficie prioritaria. */
+@property --beam-angle {
+  syntax: "<angle>";
+  initial-value: 0deg;
+  inherits: false;
+}
+
+.border-beam {
+  border-radius: inherit;
+  padding: 1px;
+  background: conic-gradient(
+    from var(--beam-angle),
+    transparent 0deg,
+    transparent 268deg,
+    var(--color-brand-300) 312deg,
+    var(--color-primary) 338deg,
+    transparent 360deg
+  );
+  -webkit-mask:
+    linear-gradient(#000 0 0) content-box,
+    linear-gradient(#000 0 0);
+  -webkit-mask-composite: xor;
+  mask:
+    linear-gradient(#000 0 0) content-box,
+    linear-gradient(#000 0 0);
+  mask-composite: exclude;
+  animation: beam-spin 8s linear infinite;
+}
+
+@keyframes beam-spin {
+  to {
+    --beam-angle: 360deg;
+  }
+}
+
+/* ============================================================================
+   HEROUI · TEMA "BLANCO PREMIUM"
+   ---------------------------------------------------------------------------
+   HeroUI v3 se configura por variables semánticas. Al mapearlas al sistema
+   CoreClinic, todos sus componentes (Select, ListBox, Dropdown, Checkbox,
+   Radio, Popover, Modal, Tooltip) adoptan el lienzo blanco clínico sin
+   reescribir ni un estilo componente a componente.
+
+   Van deliberadamente SIN `@layer`: el CSS sin capa gana al tema por defecto
+   de la librería, que se declara dentro de `@layer base`.
+   ========================================================================== */
+:root {
+  /* --- Marca y estados ------------------------------------------------- */
+  --accent: #1b4332;
+  --accent-foreground: #ffffff;
+  --danger: #dc2626;
+  --danger-foreground: #ffffff;
+  --success: #15803d;
+  --success-foreground: #ffffff;
+  --warning: #d97706;
+  --warning-foreground: #1c1408;
+  --focus: #1b4332;
+  --link: #1b4332;
+
+  /* --- Lienzo y superficies: blanco puro sobre niebla clínica ---------- */
+  --background: #fafafa;
+  --foreground: #0f172a;
+
+  --surface: #ffffff;
+  --surface-foreground: #0f172a;
+  --surface-secondary: #f8fafc;
+  --surface-secondary-foreground: #0f172a;
+  --surface-tertiary: #f1f5f9;
+  --surface-tertiary-foreground: #0f172a;
+
+  /* Capas flotantes (menús, popovers, listas desplegables, tooltips):
+     blanco opaco, nunca el gris nativo del sistema operativo. */
+  --overlay: #ffffff;
+  --overlay-foreground: #0f172a;
+
+  --muted: #64748b;
+  --default: #f1f5f9;
+  --default-foreground: #0f172a;
+
+  --border: #e2e8f0;
+  --separator: #f1f5f9;
+  --backdrop: rgb(15 23 42 / 0.45);
+
+  /* --- Geometría -------------------------------------------------------- */
+  --radius: 0.625rem;
+  --field-radius: 7px;
+  --field-border-width: 1px;
+  --ring-offset-width: 2px;
+  --disabled-opacity: 0.45;
+
+  /* --- Campos ----------------------------------------------------------- */
+  --field-border: #cbd5e1;
+  --field-background: #ffffff;
+  --field-foreground: #0f172a;
+  --field-placeholder: #64748b;
+
+  /* --- Elevación: hilo de 1px + difusión larga y suave ------------------ */
+  --surface-shadow: var(--shadow-e1);
+  --field-shadow: var(--shadow-xs);
+  --overlay-shadow:
+    0 0 0 1px rgb(15 23 42 / 0.04), 0 1px 2px 0 rgb(15 23 42 / 0.04),
+    0 12px 24px -8px rgb(15 23 42 / 0.12),
+    0 32px 64px -24px rgb(15 23 42 / 0.18);
+}
+
+:root[data-theme="dark"] {
+  --accent: #4cc39a;
+  --accent-foreground: #091711;
+  --danger: #f87171;
+  --danger-foreground: #1c0a0a;
+  --success: #4ade80;
+  --success-foreground: #052e16;
+  --warning: #fbbf24;
+  --warning-foreground: #1c1408;
+  --focus: #4cc39a;
+  --link: #4cc39a;
+
+  --background: #0b0f0d;
+  --foreground: #e4e7e3;
+
+  --surface: #111413;
+  --surface-foreground: #e4e7e3;
+  --surface-secondary: #161a18;
+  --surface-secondary-foreground: #e4e7e3;
+  --surface-tertiary: #1b211e;
+  --surface-tertiary-foreground: #e4e7e3;
+
+  --overlay: #161a18;
+  --overlay-foreground: #e4e7e3;
+
+  --muted: #9ba39f;
+  --default: #1b211e;
+  --default-foreground: #e4e7e3;
+
+  --border: #262d29;
+  --separator: #1f2522;
+  --backdrop: rgb(3 5 4 / 0.68);
+
+  --field-border: #323a36;
+  --field-background: #111413;
+  --field-foreground: #e4e7e3;
+  --field-placeholder: #9ba39f;
+
+  --surface-shadow: var(--shadow-e1);
+  --field-shadow: var(--shadow-xs);
+  --overlay-shadow:
+    0 0 0 1px rgb(255 255 255 / 0.06), 0 12px 24px -8px rgb(0 0 0 / 0.55),
+    0 32px 64px -24px rgb(0 0 0 / 0.65);
+}
+
+@layer components {
+  .button {
+    font-family: inherit;
+    letter-spacing: -0.01em;
+  }
+}
 ::view-transition-old(root),
 ::view-transition-new(root) {
   animation-duration: 320ms;
@@ -736,6 +892,10 @@
   .animate-slide-up,
   .animate-pop {
     animation: fade-in 180ms ease-out both !important;
+  }
+
+  .border-beam {
+    animation: none !important;
   }
 }
 

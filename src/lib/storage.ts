@@ -23,7 +23,9 @@ export const STORAGE_KEYS = {
   institutions: `${NAMESPACE}.institutions`,
   users: `${NAMESPACE}.users`,
   session: `${NAMESPACE}.session`,
+  credentials: `${NAMESPACE}.credentials`,
   branchConfig: `${NAMESPACE}.branchConfig`,
+  branchDraft: `${NAMESPACE}.branchDraft`,
   preferences: `${NAMESPACE}.preferences`,
 } as const;
 
@@ -31,6 +33,9 @@ export type StorageKey = (typeof STORAGE_KEYS)[keyof typeof STORAGE_KEYS];
 
 /** Evento emitido en `window` tras cualquier escritura local. */
 export const STORE_EVENT = "clinicas:store-change";
+
+/** Sesión que vive solo mientras la pestaña está abierta (sin “recordarme”). */
+export const TAB_SESSION_KEY = `${NAMESPACE}.session.tab`;
 
 export interface StoreChangeDetail {
   key: string;
@@ -100,6 +105,7 @@ export function clearDemoData(): void {
   if (!storage) return;
   try {
     Object.values(STORAGE_KEYS).forEach((key) => storage.removeItem(key));
+    sessionStorage.removeItem(TAB_SESSION_KEY);
     emitChange("*");
   } catch {
     /* no-op */
@@ -256,4 +262,60 @@ export function createSnapshotReader<T>(
     }
     return cachedValue;
   };
+}
+
+/**
+ * Sesión activa: prioriza la de la pestaña y, si no existe, la persistida.
+ * La referencia se mantiene estable mientras el texto guardado no cambie.
+ */
+export function createActiveSessionReader<T>(fallback: () => T): () => T {
+  let cachedRaw: string | undefined;
+  let cachedValue: T;
+
+  return () => {
+    if (typeof window === "undefined") {
+      if (cachedRaw === undefined) {
+        cachedRaw = "server";
+        cachedValue = fallback();
+      }
+      return cachedValue;
+    }
+
+    const tab = sessionStorage.getItem(TAB_SESSION_KEY);
+    const local = getStorage()?.getItem(STORAGE_KEYS.session) ?? null;
+    const raw = tab ? `tab:${tab}` : `local:${local ?? ""}`;
+    if (raw === cachedRaw) return cachedValue;
+
+    cachedRaw = raw;
+    const source = tab ?? local;
+    try {
+      cachedValue = source ? (JSON.parse(source) as T) : fallback();
+    } catch {
+      cachedValue = fallback();
+    }
+    return cachedValue;
+  };
+}
+
+export function writeTabSession(value: unknown): void {
+  if (typeof window === "undefined") return;
+  sessionStorage.setItem(TAB_SESSION_KEY, JSON.stringify(value));
+  emitChange(TAB_SESSION_KEY);
+}
+
+export function clearTabSession(): void {
+  if (typeof window === "undefined") return;
+  sessionStorage.removeItem(TAB_SESSION_KEY);
+  emitChange(TAB_SESSION_KEY);
+}
+
+export function readTabSession<T>(): T | null {
+  if (typeof window === "undefined") return null;
+  const raw = sessionStorage.getItem(TAB_SESSION_KEY);
+  if (!raw) return null;
+  try {
+    return JSON.parse(raw) as T;
+  } catch {
+    return null;
+  }
 }

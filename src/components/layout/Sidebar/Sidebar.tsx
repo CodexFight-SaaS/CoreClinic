@@ -13,6 +13,7 @@ import {
   Building2,
   CalendarCheck,
   CalendarDays,
+  ChevronRight,
   ClipboardList,
   Home,
   Info,
@@ -31,6 +32,7 @@ import {
 import { Avatar } from "@/components/ui/Avatar";
 import { Tooltip } from "@/components/ui/Tooltip";
 import { AboutModal } from "../AboutModal";
+import { ProfileModal } from "../ProfileModal";
 import { useSession } from "@/features/auth/context";
 import type { UserRole } from "@/features/auth/types";
 
@@ -157,6 +159,8 @@ export interface SidebarProps {
   onClose?: () => void;
   collapsed?: boolean;
   onToggleCollapsed?: () => void;
+  /** Abre la configuración de sede sin abandonar la pantalla en curso. */
+  onOpenBranchSettings: () => void;
   className?: string;
 }
 
@@ -165,6 +169,7 @@ export const Sidebar: React.FC<SidebarProps> = ({
   onClose,
   collapsed = false,
   onToggleCollapsed,
+  onOpenBranchSettings,
   className,
 }) => {
   const pathname = usePathname();
@@ -172,6 +177,8 @@ export const Sidebar: React.FC<SidebarProps> = ({
   const navRef = useRef<HTMLDivElement>(null);
   const [marker, setMarker] = useState({ top: 0, height: 0, ready: false });
   const [isAboutOpen, setIsAboutOpen] = useState(false);
+  const [isProfileOpen, setIsProfileOpen] = useState(false);
+  const closeProfile = useCallback(() => setIsProfileOpen(false), []);
 
   const groups = getNavGroups(user?.role ?? "medico");
 
@@ -292,24 +299,21 @@ export const Sidebar: React.FC<SidebarProps> = ({
                   {group.items.map((item) => {
                     const Icon = item.icon;
                     const active = isItemActive(item, pathname);
+                    const isBranchSettings =
+                      item.href === "/configuracion-inicial";
 
-                    const link = (
-                      <Link
-                        key={item.href}
-                        href={item.href}
-                        onClick={onClose}
-                        data-active={active}
-                        aria-current={active ? "page" : undefined}
-                        className={cn(
-                          "apple-press group relative flex h-10 items-center gap-3 rounded-[9px] text-[0.8125rem] focus:outline-none focus-visible:ring-2 focus-visible:ring-primary/35",
-                          collapsed
-                            ? "px-3 lg:justify-center lg:px-0"
-                            : "pl-3.5 pr-3",
-                          active
-                            ? "font-semibold text-sidebar-heading"
-                            : "font-medium text-sidebar-text hover:bg-sidebar-hover hover:text-sidebar-heading"
-                        )}
-                      >
+                    const itemClassName = cn(
+                      "apple-press group relative flex h-10 w-full cursor-pointer items-center gap-3 rounded-[9px] text-left text-[0.8125rem] focus:outline-none focus-visible:ring-2 focus-visible:ring-primary/35",
+                      collapsed
+                        ? "px-3 lg:justify-center lg:px-0"
+                        : "pl-3.5 pr-3",
+                      active
+                        ? "font-semibold text-sidebar-heading"
+                        : "font-medium text-sidebar-text hover:bg-sidebar-hover hover:text-sidebar-heading"
+                    );
+
+                    const itemContent = (
+                      <>
                         <Icon
                           className={cn(
                             "size-[1.0625rem] shrink-0 transition-transform duration-300 ease-[var(--ease-apple-spring)]",
@@ -328,6 +332,36 @@ export const Sidebar: React.FC<SidebarProps> = ({
                         >
                           {item.label}
                         </span>
+                      </>
+                    );
+
+                    /* Sede y consultorios se configura en contexto: abre la
+                       modal en lugar de abandonar la pantalla actual. */
+                    const link = isBranchSettings ? (
+                      <button
+                        key={item.href}
+                        type="button"
+                        onClick={() => {
+                          onOpenBranchSettings();
+                          onClose?.();
+                        }}
+                        data-active={active}
+                        aria-haspopup="dialog"
+                        title={item.label}
+                        className={itemClassName}
+                      >
+                        {itemContent}
+                      </button>
+                    ) : (
+                      <Link
+                        key={item.href}
+                        href={item.href}
+                        onClick={onClose}
+                        data-active={active}
+                        aria-current={active ? "page" : undefined}
+                        className={itemClassName}
+                      >
+                        {itemContent}
                       </Link>
                     );
 
@@ -352,32 +386,54 @@ export const Sidebar: React.FC<SidebarProps> = ({
 
         {/* Pie cohesivo: tarjeta de sesión + barra Acerca de / Plegado */}
         <div className="relative shrink-0 space-y-1.5 border-t border-sidebar-line bg-sidebar-footer/80 p-3">
-          {/* Perfil del usuario en turno */}
+          {/* Perfil del usuario en turno: abre la ficha del profesional */}
           <div
             className={cn(
-              "flex items-center gap-2.5 rounded-[9px] border border-sidebar-line/80 bg-sidebar-active/75 p-2 shadow-xs",
-              collapsed && "lg:justify-center lg:p-1.5"
+              "flex items-center gap-1.5 rounded-[9px] border border-sidebar-line/80 bg-sidebar-active/75 p-1 shadow-xs",
+              collapsed && "lg:justify-center lg:p-1"
             )}
           >
-            {user ? (
-              <Avatar name={user.name} size="sm" tone="brand" />
-            ) : (
-              <span className="skeleton size-8 rounded-full" />
-            )}
-
-            <div
+            <button
+              type="button"
+              onClick={() => {
+                setIsProfileOpen(true);
+                onClose?.();
+              }}
+              aria-label={
+                user ? `Ver perfil de ${user.name}` : "Ver mi perfil"
+              }
+              title="Ver mi perfil"
               className={cn(
-                "min-w-0 flex-1 overflow-hidden transition-[opacity,width] duration-200",
-                collapsed ? "lg:hidden" : "block"
+                "apple-press flex min-w-0 flex-1 cursor-pointer items-center gap-2.5 rounded-chip text-left focus:outline-none focus-visible:ring-2 focus-visible:ring-primary/35",
+                collapsed
+                  ? "lg:justify-center lg:p-0.5"
+                  : "p-1.5 hover:bg-sidebar-hover"
               )}
             >
-              <span className="block truncate text-xs leading-tight font-semibold text-sidebar-heading">
-                {user?.name ?? "Cargando…"}
-              </span>
-              <span className="mt-0.5 block truncate text-[0.6875rem] leading-tight text-sidebar-muted">
-                {user?.roleLabel ?? "Sesión activa"}
-              </span>
-            </div>
+              {user ? (
+                <Avatar name={user.name} size="sm" tone="brand" />
+              ) : (
+                <span className="skeleton size-8 rounded-full" />
+              )}
+
+              <div
+                className={cn(
+                  "min-w-0 flex-1 overflow-hidden transition-[opacity,width] duration-200",
+                  collapsed ? "lg:hidden" : "block"
+                )}
+              >
+                <span className="block truncate text-xs leading-tight font-semibold text-sidebar-heading">
+                  {user?.name ?? "Cargando…"}
+                </span>
+                <span className="mt-0.5 block truncate text-[0.6875rem] leading-tight text-sidebar-muted">
+                  {user?.roleLabel ?? "Sesión activa"}
+                </span>
+              </div>
+
+              {!collapsed && (
+                <ChevronRight className="size-3.5 shrink-0 text-sidebar-muted lg:hidden" />
+              )}
+            </button>
 
             {onToggleCollapsed && !collapsed && (
               <Tooltip content="Contraer menú">
@@ -442,6 +498,7 @@ export const Sidebar: React.FC<SidebarProps> = ({
       </aside>
 
       <AboutModal isOpen={isAboutOpen} onClose={() => setIsAboutOpen(false)} />
+      <ProfileModal isOpen={isProfileOpen} onClose={closeProfile} />
     </>
   );
 };

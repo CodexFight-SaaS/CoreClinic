@@ -35,7 +35,7 @@ export const THEME_INIT_SCRIPT = `(function(){try{var r=localStorage.getItem(${J
   THEME_STORAGE_KEY
 )});var m=r?JSON.parse(r):"system";var d=m==="dark"||(m!=="light"&&window.matchMedia(${JSON.stringify(
   DARK_QUERY
-)}).matches);document.documentElement.setAttribute("data-theme",d?"dark":"light");var meta=document.querySelector('meta[name="color-scheme"]');if(meta)meta.setAttribute("content",m==="light"||m==="dark"?m:"light dark");}catch(e){document.documentElement.setAttribute("data-theme","light");}})();`;
+)}).matches);document.documentElement.setAttribute("data-theme",d?"dark":"light");document.documentElement.classList.remove("light","dark");document.documentElement.classList.add(d?"dark":"light");var meta=document.querySelector('meta[name="color-scheme"]');if(meta)meta.setAttribute("content",m==="light"||m==="dark"?m:"light dark");}catch(e){document.documentElement.setAttribute("data-theme","light");}})();`;
 
 interface ThemeContextValue {
   /** Preferencia elegida: puede ser "system". */
@@ -83,6 +83,8 @@ export function ThemeProvider({ children }: { children: React.ReactNode }) {
   /* Sincroniza el DOM y <meta name="color-scheme"> con la preferencia activa. */
   useEffect(() => {
     document.documentElement.setAttribute("data-theme", resolved);
+    document.documentElement.classList.remove("light", "dark");
+    document.documentElement.classList.add(resolved);
     const meta = document.querySelector<HTMLMetaElement>(
       'meta[name="color-scheme"]'
     );

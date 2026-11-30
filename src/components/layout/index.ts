@@ -5,3 +5,6 @@ export * from "./RouteTransition";
 export * from "./AppBoot";
 export * from "./Theme";
 export * from "./AboutModal";
+export * from "./ProfileModal";
+export * from "./NotificationsModal";
+export * from "./BranchSettingsModal";

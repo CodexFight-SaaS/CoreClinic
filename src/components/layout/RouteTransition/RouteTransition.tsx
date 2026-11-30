@@ -1,8 +1,10 @@
 "use client";
 
-import React, { useEffect, useRef, useState } from "react";
+import React from "react";
+import { AnimatePresence, motion, useReducedMotion } from "motion/react";
 import { usePathname } from "next/navigation";
 import { cn } from "@/lib/utils";
+import { EASE_FLUID } from "@/lib/motion";
 
 /**
  * Barra de progreso de navegación.
@@ -11,53 +13,68 @@ import { cn } from "@/lib/utils";
  */
 export const RouteProgress: React.FC = () => {
   const pathname = usePathname();
-  const previous = useRef(pathname);
-  const [phase, setPhase] = useState<"idle" | "loading" | "done">("idle");
+  const reduce = useReducedMotion();
+  const previous = React.useRef(pathname);
+  const [phase, setPhase] = React.useState<"idle" | "loading" | "done">("idle");
 
-  useEffect(() => {
+  React.useEffect(() => {
     if (previous.current === pathname) return;
     previous.current = pathname;
 
     setPhase("loading");
-    const toDone = setTimeout(() => setPhase("done"), 240);
-    const toIdle = setTimeout(() => setPhase("idle"), 620);
+    const toDone = setTimeout(() => setPhase("done"), reduce ? 0 : 240);
+    const toIdle = setTimeout(() => setPhase("idle"), reduce ? 0 : 620);
 
     return () => {
       clearTimeout(toDone);
       clearTimeout(toIdle);
     };
-  }, [pathname]);
+  }, [pathname, reduce]);
 
   return (
     <div
       aria-hidden="true"
       className="pointer-events-none fixed inset-x-0 top-0 z-[100] h-0.5"
     >
-      <div
-        className={cn(
-          "h-full origin-left bg-primary transition-[transform,opacity] ease-out-quint",
-          phase === "idle" && "scale-x-0 opacity-0 duration-0",
-          phase === "loading" && "scale-x-[0.35] opacity-100 duration-200",
-          phase === "done" && "scale-x-100 opacity-0 duration-400"
-        )}
+      <motion.div
+        className="h-full origin-left bg-primary"
+        initial={false}
+        animate={{
+          scaleX: phase === "idle" ? 0 : phase === "loading" ? 0.38 : 1,
+          opacity: phase === "done" || phase === "idle" ? 0 : 1,
+        }}
+        transition={{
+          duration: reduce ? 0.01 : phase === "loading" ? 0.22 : 0.34,
+          ease: EASE_FLUID,
+        }}
       />
     </div>
   );
 };
 
 /**
- * Entrada de pantalla. La clave por ruta remonta el contenido para que cada
- * navegación se perciba como una transición y no como un salto.
+ * Entrada de pantalla. Cada ruta aparece con un desplazamiento corto;
+ * el contenido no espera a una salida larga para seguir siendo usable.
  */
 export const RouteTransition: React.FC<{
   children: React.ReactNode;
   className?: string;
 }> = ({ children, className }) => {
   const pathname = usePathname();
+  const reduce = useReducedMotion();
 
   return (
-    <div key={pathname} className={cn("animate-fade-in-up", className)}>
-      {children}
-    </div>
+    <AnimatePresence mode="wait" initial={false}>
+      <motion.div
+        key={pathname}
+        className={cn(className)}
+        initial={reduce ? false : { opacity: 0, y: 8 }}
+        animate={{ opacity: 1, y: 0 }}
+        exit={reduce ? { opacity: 0 } : { opacity: 0, y: -4 }}
+        transition={{ duration: reduce ? 0.01 : 0.28, ease: EASE_FLUID }}
+      >
+        {children}
+      </motion.div>
+    </AnimatePresence>
   );
 };

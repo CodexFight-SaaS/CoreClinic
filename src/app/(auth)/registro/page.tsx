@@ -3,18 +3,15 @@
 import React, { useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import {
-  AlertCircle,
-  ArrowRight,
-  Building2,
-  CheckCircle2,
-  Mail,
-  Phone,
-} from "@/components/ui/Icons";
+import { Building2, CheckCircle2 } from "@/components/ui/Icons";
 import { authService } from "@/features/auth/services/authService";
-import { Button } from "@/components/ui/Button";
-import { Input } from "@/components/ui/Input";
-import { Checkbox } from "@/components/ui/Checkbox";
+import { Button } from "@heroui/react";
+import {
+  ClinicCheck,
+  ClinicField,
+  ClinicNotice,
+  ClinicSubmit,
+} from "@/components/heroui/ClinicControls";
 import { Card } from "@/components/ui/Card";
 import { PulseLine } from "@/components/ui/PulseLine";
 import { useToast } from "@/components/ui/Toast";
@@ -87,10 +84,11 @@ export default function RegistroInstitucionalPage() {
         responsibleName: form.responsibleName.trim(),
         responsibleEmail: form.responsibleEmail.trim(),
         phone: form.phone.trim(),
+        password: form.password,
       });
 
-      if (!result.success) {
-        setFormError("No fue posible registrar la institución.");
+      if (!result.success || !result.institution) {
+        setFormError(result.error ?? "No fue posible registrar la institución.");
         return;
       }
 
@@ -144,9 +142,8 @@ export default function RegistroInstitucionalPage() {
 
         <Button
           size="lg"
-          className="w-full"
-          onClick={() => router.push("/configuracion-inicial")}
-          rightIcon={<ArrowRight className="size-4" />}
+          fullWidth
+          onPress={() => router.push("/configuracion-inicial")}
         >
           Comenzar configuración
         </Button>
@@ -171,106 +168,89 @@ export default function RegistroInstitucionalPage() {
       </header>
 
       <form onSubmit={handleSubmit} className="space-y-4" noValidate>
-        {formError && (
-          <div
-            role="alert"
-            className="animate-fade-in-down flex items-start gap-2.5 rounded-card border border-critical-line bg-critical-tint px-3.5 py-3 text-xs leading-relaxed text-critical-ink"
-          >
-            <AlertCircle className="mt-px size-4 shrink-0 text-critical" />
-            <span>{formError}</span>
-          </div>
-        )}
+        {formError && <ClinicNotice status="danger">{formError}</ClinicNotice>}
 
-        <Input
+        <ClinicField
           label="Nombre de la institución"
           name="institution-name"
           placeholder="Hospital San Ángel, Centro Quirúrgico…"
           value={form.hospitalName}
-          onChange={(event) => update("hospitalName", event.target.value)}
+          onChange={(value) => update("hospitalName", value)}
           error={errors.hospitalName}
-          leftIcon={<Building2 className="size-4" />}
           required
         />
 
         <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
-          <Input
+          <ClinicField
             label="Responsable"
             name="responsible-name"
             placeholder="Nombre y apellidos"
             value={form.responsibleName}
-            onChange={(event) => update("responsibleName", event.target.value)}
+            onChange={(value) => update("responsibleName", value)}
             error={errors.responsibleName}
             required
           />
-          <Input
+          <ClinicField
             label="Teléfono institucional"
             name="institution-phone"
             type="tel"
             inputMode="tel"
             placeholder="55 1234 5678"
             value={form.phone}
-            onChange={(event) => update("phone", event.target.value)}
+            onChange={(value) => update("phone", value)}
             error={errors.phone}
-            leftIcon={<Phone className="size-4" />}
-            numeric
             required
           />
         </div>
 
-        <Input
+        <ClinicField
           label="Correo del responsable"
           name="responsible-email"
           type="email"
+          autoComplete="email"
           placeholder="direccion@hospital.com"
           value={form.responsibleEmail}
-          onChange={(event) => update("responsibleEmail", event.target.value)}
+          onChange={(value) => update("responsibleEmail", value)}
           error={errors.responsibleEmail}
-          leftIcon={<Mail className="size-4" />}
           required
         />
 
         <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
-          <Input
+          <ClinicField
             label="Contraseña de administrador"
             name="admin-password"
             type="password"
             autoComplete="new-password"
             placeholder="Mínimo 6 caracteres"
             value={form.password}
-            onChange={(event) => update("password", event.target.value)}
+            onChange={(value) => update("password", value)}
             error={errors.password}
             required
           />
-          <Input
+          <ClinicField
             label="Confirmar contraseña"
             name="admin-password-confirm"
             type="password"
             autoComplete="new-password"
             placeholder="Repita la contraseña"
             value={form.confirmPassword}
-            onChange={(event) => update("confirmPassword", event.target.value)}
+            onChange={(value) => update("confirmPassword", value)}
             error={errors.confirmPassword}
             required
           />
         </div>
 
-        <Checkbox
+        <ClinicCheck
           name="accept-terms"
-          checked={acceptTerms}
-          onChange={(event) => setAcceptTerms(event.target.checked)}
-          label="Acepto los términos de servicio y la política de confidencialidad de datos clínicos."
+          isSelected={acceptTerms}
+          onChange={setAcceptTerms}
           description="El registro habilita cuentas del personal de salud; no crea usuarios para los pacientes."
-        />
-
-        <Button
-          type="submit"
-          size="lg"
-          className="w-full"
-          isLoading={isLoading}
-          rightIcon={<ArrowRight className="size-4" />}
         >
-          Registrar institución
-        </Button>
+          Acepto los términos de servicio y la política de confidencialidad de
+          datos clínicos.
+        </ClinicCheck>
+
+        <ClinicSubmit pending={isLoading}>Registrar institución</ClinicSubmit>
       </form>
 
       <footer className="border-t border-border pt-5 text-center text-xs text-text-secondary">

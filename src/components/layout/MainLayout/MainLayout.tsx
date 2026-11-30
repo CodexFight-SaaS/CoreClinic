@@ -1,9 +1,10 @@
 "use client";
 
-import React, { useEffect, useState } from "react";
+import React, { useCallback, useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
 import { Sidebar } from "../Sidebar";
 import { Header } from "../Header";
+import { BranchSettingsModal } from "../BranchSettingsModal";
 import { AppBoot } from "../AppBoot";
 import { RouteProgress, RouteTransition } from "../RouteTransition";
 import { useSession } from "@/features/auth/context";
@@ -19,6 +20,10 @@ export const MainLayout: React.FC<MainLayoutProps> = ({ children }) => {
   const { user, isReady } = useSession();
   const [sidebarOpen, setSidebarOpen] = useState(false);
   const [collapsed, setCollapsed] = usePreference("sidebarCollapsed");
+  const [isBranchOpen, setIsBranchOpen] = useState(false);
+
+  const openBranchSettings = useCallback(() => setIsBranchOpen(true), []);
+  const closeBranchSettings = useCallback(() => setIsBranchOpen(false), []);
 
   /* Sin sesión no hay espacio clínico: se regresa a la autenticación. */
   useEffect(() => {
@@ -36,6 +41,7 @@ export const MainLayout: React.FC<MainLayoutProps> = ({ children }) => {
         onClose={() => setSidebarOpen(false)}
         collapsed={collapsed}
         onToggleCollapsed={() => setCollapsed(!collapsed)}
+        onOpenBranchSettings={openBranchSettings}
       />
 
       <div
@@ -44,12 +50,20 @@ export const MainLayout: React.FC<MainLayoutProps> = ({ children }) => {
           collapsed ? "lg:pl-[4.5rem]" : "lg:pl-60"
         )}
       >
-        <Header onToggleSidebar={() => setSidebarOpen((open) => !open)} />
+        <Header
+          onToggleSidebar={() => setSidebarOpen((open) => !open)}
+          onOpenBranchSettings={openBranchSettings}
+        />
 
         <main className="mx-auto w-full max-w-[88rem] flex-1 px-4 py-7 sm:px-6 lg:px-10 lg:py-9">
           <RouteTransition>{children}</RouteTransition>
         </main>
       </div>
+
+      <BranchSettingsModal
+        isOpen={isBranchOpen}
+        onClose={closeBranchSettings}
+      />
     </div>
   );
 };

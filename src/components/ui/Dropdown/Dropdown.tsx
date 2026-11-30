@@ -1,8 +1,12 @@
 "use client";
 
-import React, { useCallback, useState } from "react";
+import React from "react";
+import {
+  Dropdown as HeroDropdown,
+  Header,
+  Separator,
+} from "@heroui/react";
 import { cn } from "@/lib/utils";
-import { useDismissable, usePresence } from "@/lib/hooks";
 
 export interface DropdownItem {
   id: string;
@@ -25,6 +29,53 @@ export interface DropdownProps {
   label?: string;
 }
 
+/* -------------------------------------------------------------------------- */
+/* Estilos · tema HeroUI "Blanco Premium"                                     */
+/* -------------------------------------------------------------------------- */
+
+/** Mismo panel flotante que el Select: un solo lenguaje para todo lo que flota. */
+const POPOVER =
+  "w-60 max-w-[calc(100vw-2rem)] overflow-y-auto overscroll-contain rounded-panel bg-surface p-0";
+
+const MENU = "flex flex-col gap-0.5 p-1.5 outline-none";
+
+const ITEM =
+  "relative flex min-h-9 w-full cursor-pointer items-center gap-2.5 rounded-control px-2.5 py-2 text-left text-xs font-medium text-text-primary outline-none " +
+  "transition-colors duration-100 ease-out-quint " +
+  "data-[hovered=true]:bg-surface-sunken data-[focused=true]:bg-surface-sunken " +
+  "data-[disabled=true]:cursor-not-allowed data-[disabled=true]:opacity-45";
+
+const ITEM_DANGER =
+  "text-critical-ink data-[hovered=true]:bg-critical-tint data-[focused=true]:bg-critical-tint";
+
+interface MenuGroup {
+  id: string;
+  heading?: string;
+  items: DropdownItem[];
+}
+
+/**
+ * Los encabezados abren un grupo y arrastran a los elementos que los siguen.
+ * Agruparlos de verdad —y no pintar un `<p>` suelto entre opciones— es lo que
+ * permite que el lector de pantalla anuncie "Cambiar de perfil, 2 elementos".
+ */
+function groupItems(items: DropdownItem[]): MenuGroup[] {
+  const groups: MenuGroup[] = [];
+  let current: MenuGroup = { id: "root", items: [] };
+
+  for (const item of items) {
+    if (item.heading) {
+      if (current.items.length > 0) groups.push(current);
+      current = { id: item.id, heading: item.label, items: [] };
+      continue;
+    }
+    current.items.push(item);
+  }
+
+  if (current.items.length > 0) groups.push(current);
+  return groups;
+}
+
 export const Dropdown: React.FC<DropdownProps> = ({
   trigger,
   items,
@@ -32,87 +83,70 @@ export const Dropdown: React.FC<DropdownProps> = ({
   className,
   label = "Abrir menú",
 }) => {
-  const [isOpen, setIsOpen] = useState(false);
-  const close = useCallback(() => setIsOpen(false), []);
-  const containerRef = useDismissable<HTMLDivElement>(isOpen, close);
-  const { shouldRender, state } = usePresence(isOpen, 150);
+  const groups = React.useMemo(() => groupItems(items), [items]);
 
-  return (
-    <div ref={containerRef} className="relative inline-block text-left">
-      <button
-        type="button"
-        aria-haspopup="menu"
-        aria-expanded={isOpen}
-        aria-label={label}
-        onClick={() => setIsOpen((open) => !open)}
-        className="cursor-pointer rounded-control"
-      >
-        {trigger}
-      </button>
-
-      {shouldRender && (
-        <div
-          role="menu"
+  const renderItem = (item: DropdownItem) => (
+    <HeroDropdown.Item
+      key={item.id}
+      className={cn(ITEM, item.danger && ITEM_DANGER)}
+      id={item.id}
+      isDisabled={item.disabled}
+      textValue={item.label}
+      onAction={item.onClick}
+    >
+      {item.icon && (
+        <span
           className={cn(
-            "absolute z-50 mt-2 w-60 overflow-hidden rounded-card border border-border bg-surface/95 p-1 shadow-e3 backdrop-blur-xl",
-            align === "right" ? "right-0 origin-top-right" : "left-0 origin-top-left",
-            "transition-[opacity,transform] duration-240 ease-[var(--ease-apple-fluid)]",
-            state === "open"
-              ? "translate-y-0 scale-100 opacity-100"
-              : "-translate-y-1 scale-[0.95] opacity-0",
-            className
+            "inline-flex size-4 shrink-0",
+            item.danger ? "text-critical" : "text-text-tertiary"
           )}
         >
-          {items.map((item) =>
-            item.heading ? (
-              <p
-                key={item.id}
-                className="eyebrow px-2.5 pt-2.5 pb-1.5"
-              >
-                {item.label}
-              </p>
-            ) : (
-              <React.Fragment key={item.id}>
-                {item.separated && (
-                  <div
-                    role="separator"
-                    className="my-1 h-px bg-border-subtle"
-                  />
-                )}
-                <button
-                  type="button"
-                  role="menuitem"
-                  disabled={item.disabled}
-                  onClick={() => {
-                    if (item.disabled) return;
-                    item.onClick?.();
-                    close();
-                  }}
-                  className={cn(
-                    "flex w-full cursor-pointer items-center gap-2.5 rounded-chip px-2.5 py-2 text-left text-xs font-medium transition-colors duration-150",
-                    item.danger
-                      ? "text-critical-ink hover:bg-critical-tint"
-                      : "text-text-primary hover:bg-surface-sunken",
-                    item.disabled && "cursor-not-allowed opacity-45"
-                  )}
-                >
-                  {item.icon && (
-                    <span
-                      className={cn(
-                        "inline-flex size-4 shrink-0",
-                        item.danger ? "text-critical" : "text-text-tertiary"
-                      )}
-                    >
-                      {item.icon}
-                    </span>
-                  )}
-                  <span className="truncate">{item.label}</span>
-                </button>
-              </React.Fragment>
-            )
-          )}
-        </div>
+          {item.icon}
+        </span>
       )}
-    </div>
+      <span data-slot="label" className="truncate">
+        {item.label}
+      </span>
+    </HeroDropdown.Item>
+  );
+
+  return (
+    <HeroDropdown.Root>
+      <HeroDropdown.Trigger
+        aria-label={label}
+        className="cursor-pointer rounded-control outline-none"
+      >
+        {trigger}
+      </HeroDropdown.Trigger>
+
+      <HeroDropdown.Popover
+        className={cn(POPOVER, className)}
+        offset={8}
+        placement={align === "right" ? "bottom end" : "bottom start"}
+      >
+        <HeroDropdown.Menu aria-label={label} className={MENU}>
+          {groups.map((group) => (
+            <HeroDropdown.Section key={group.id} className="flex flex-col gap-0.5">
+              {group.heading && (
+                <Header className="eyebrow px-2.5 pt-2.5 pb-1.5">
+                  {group.heading}
+                </Header>
+              )}
+              {group.items.map((item) =>
+                item.separated
+                  ? [
+                      <Separator
+                        key={`${item.id}-separator`}
+                        className="my-1 h-px bg-border-subtle"
+                      />,
+                      renderItem(item),
+                    ]
+                  : renderItem(item)
+              )}
+            </HeroDropdown.Section>
+          ))}
+        </HeroDropdown.Menu>
+      </HeroDropdown.Popover>
+    </HeroDropdown.Root>
   );
 };

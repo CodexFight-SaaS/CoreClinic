@@ -3,6 +3,9 @@ import {
   createCollection,
   createSingleton,
   clearDemoData,
+  clearTabSession,
+  readTabSession,
+  writeTabSession,
   STORAGE_KEYS,
 } from "@/lib/storage";
 import { getToday } from "@/lib/clinicalDate";
@@ -87,10 +90,69 @@ const users = createCollection<User>(STORAGE_KEYS.users, () => SEED_USERS);
 const session = createSingleton<User | null>(STORAGE_KEYS.session, () => null);
 
 /** Configuración de sede capturada en el asistente de arranque. */
+/** Contraseña de las cuentas de demostración. */
+export const DEMO_PASSWORD = "demo2026";
+
+/** Resumen no reversible para no guardar la clave en claro. */
+function digestPassword(password: string): string {
+  let hash = 2166136261;
+  const input = `coreclinic.demo:${password}`;
+  for (let index = 0; index < input.length; index += 1) {
+    hash ^= input.charCodeAt(index);
+    hash = Math.imul(hash, 16777619);
+  }
+  return `fnv1a.${(hash >>> 0).toString(16)}`;
+}
+
+const credentials = createSingleton<Record<string, string>>(
+  STORAGE_KEYS.credentials,
+  () => {
+    const hash = digestPassword(DEMO_PASSWORD);
+    return Object.fromEntries(
+      SEED_USERS.map((user) => [user.email.toLowerCase(), hash])
+    );
+  }
+);
+
+/** Configuración de sede capturada en el asistente de arranque. */
 const branchConfig = createSingleton<InitialConfigData | null>(
   STORAGE_KEYS.branchConfig,
   () => null
 );
+
+function credentialMap(): Record<string, string> {
+  const current = credentials.get();
+  if (
+    typeof window !== "undefined" &&
+    window.localStorage.getItem(STORAGE_KEYS.credentials) === null
+  ) {
+    credentials.set(current);
+    return current;
+  }
+  return current;
+}
+
+function rememberCredential(email: string, password: string) {
+  const next = {
+    ...credentialMap(),
+    [email.toLowerCase()]: digestPassword(password),
+  };
+  credentials.set(next);
+}
+
+function openSession(user: User, remember: boolean) {
+  if (remember) {
+    clearTabSession();
+    session.set({ ...user });
+    return;
+  }
+  writeTabSession({ ...user });
+  session.clear();
+}
+
+function readOpenSession(): User | null {
+  return readTabSession<User>() ?? session.get();
+}
 
 /** Ruta inicial según el rol del usuario. */
 export function getHomeRouteForRole(role: User["role"]): string {
@@ -111,7 +173,7 @@ export const authService = {
 
   /** Sesión activa, o `null` si no hay. Las vistas deben leerla tras montar. */
   getSession(): User | null {
-    const stored = session.get();
+    const stored = readOpenSession();
     if (!stored) return null;
     // Re-resolver contra el catálogo para reflejar cambios de sede o rol.
     const fresh = users.all().find((u) => u.id === stored.id);
@@ -134,14 +196,15 @@ export const authService = {
   switchUser(userId: string): User | null {
     const found = users.all().find((u) => u.id === userId);
     if (!found) return null;
-    session.set({ ...found });
+    openSession(found, readTabSession<User>() === null);
     return found;
   },
 
   /** Valida credenciales y abre sesión persistente. */
   async login(
     email: string,
-    password?: string
+    password: string,
+    remember = true
   ): Promise<{ success: boolean; user?: User; error?: string }> {
     const cleanEmail = email.trim().toLowerCase();
     const user = users.all().find((u) => u.email.toLowerCase() === cleanEmail);
@@ -152,8 +215,11 @@ export const authService = {
         error: "No existe ninguna cuenta institucional asociada a este correo.",
       };
     }
-    if (password && password.length < 4) {
-      return { success: false, error: "La contraseña ingresada no es válida." };
+    if (!password || password.length < 6) {
+      return {
+        success: false,
+        error: "La contraseña debe tener al menos 6 caracteres.",
+      };
     }
     if (user.status !== "activo") {
       return {
@@ -162,11 +228,29 @@ export const authService = {
       };
     }
 
-    session.set({ ...user });
+    const storedHash = credentialMap()[cleanEmail];
+    const incoming = digestPassword(password);
+    if (!storedHash) {
+      if (password !== DEMO_PASSWORD) {
+        return {
+          success: false,
+          error: "La contraseña no coincide con la cuenta institucional.",
+        };
+      }
+      rememberCredential(cleanEmail, password);
+    } else if (storedHash !== incoming) {
+      return {
+        success: false,
+        error: "La contraseña no coincide con la cuenta institucional.",
+      };
+    }
+
+    openSession(user, remember);
     return { success: true, user };
   },
 
   logout(): void {
+    clearTabSession();
     session.clear();
   },
 
@@ -176,7 +260,21 @@ export const authService = {
     responsibleName: string;
     responsibleEmail: string;
     phone: string;
-  }): Promise<{ success: boolean; institution: Institution; adminUser: User }> {
+    password: string;
+  }): Promise<{
+    success: boolean;
+    error?: string;
+    institution?: Institution;
+    adminUser?: User;
+  }> {
+    const cleanEmail = data.responsibleEmail.trim().toLowerCase();
+    if (users.all().some((user) => user.email.toLowerCase() === cleanEmail)) {
+      return {
+        success: false,
+        error: "Ya existe una cuenta con este correo institucional.",
+      };
+    }
+
     const currentInstitutions = institutions.all();
     const newInstId = `inst-${Date.now()}`;
 
@@ -185,14 +283,14 @@ export const authService = {
       name: data.hospitalName,
       code: `INST-${currentInstitutions.length + 1}`,
       phone: data.phone,
-      email: data.responsibleEmail,
+      email: cleanEmail,
       status: "pendiente_configuracion",
       registeredAt: getToday(),
     };
 
     const newAdminUser: User = {
       id: `usr-${Date.now()}`,
-      email: data.responsibleEmail,
+      email: cleanEmail,
       name: data.responsibleName,
       role: "admin",
       roleLabel: "Administrador Inicial",
@@ -205,7 +303,8 @@ export const authService = {
 
     institutions.save([...currentInstitutions, newInstitution]);
     users.save([...users.all(), newAdminUser]);
-    session.set({ ...newAdminUser });
+    rememberCredential(cleanEmail, data.password);
+    openSession(newAdminUser, true);
 
     return { success: true, institution: newInstitution, adminUser: newAdminUser };
   },
@@ -226,8 +325,32 @@ export const authService = {
 
     return {
       success: true,
-      message: `Se generó un token seguro de restablecimiento para ${cleanEmail}. El envío real requiere integración SMTP/SES.`,
+      message:
+        "Cuenta verificada en este navegador. Defina una nueva contraseña para continuar.",
     };
+  },
+
+  /** Actualiza la contraseña guardada en LocalStorage. */
+  resetPassword(
+    email: string,
+    password: string
+  ): { success: boolean; message: string } {
+    const cleanEmail = email.trim().toLowerCase();
+    const user = users.all().find((item) => item.email.toLowerCase() === cleanEmail);
+    if (!user) {
+      return {
+        success: false,
+        message: "No se encontró ninguna cuenta con este correo.",
+      };
+    }
+    if (password.length < 6) {
+      return {
+        success: false,
+        message: "La nueva contraseña debe tener al menos 6 caracteres.",
+      };
+    }
+    rememberCredential(cleanEmail, password);
+    return { success: true, message: "Contraseña actualizada en este navegador." };
   },
 
   getBranchConfig(): InitialConfigData | null {
@@ -261,7 +384,8 @@ export const authService = {
           branchName: config.branchName,
         };
         users.save(nextUsers);
-        session.set(nextUsers[userIndex]);
+        if (readTabSession<User>()) writeTabSession(nextUsers[userIndex]);
+        else session.set(nextUsers[userIndex]);
       }
     }
 

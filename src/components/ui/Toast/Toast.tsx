@@ -17,7 +17,9 @@ import {
   X,
   XCircle,
 } from "@/components/ui/Icons";
+import { motion, useReducedMotion } from "motion/react";
 import { cn } from "@/lib/utils";
+import { EASE_FLUID } from "@/lib/motion";
 
 export type ToastTone = "success" | "error" | "warning" | "info" | "pending";
 
@@ -159,22 +161,22 @@ function ToastCard({
 }) {
   const tone = TONE_CONFIG[record.tone ?? "info"];
   const Icon = tone.icon;
+  const reduce = useReducedMotion();
 
   return (
-    <div
+    <motion.div
       role="status"
+      initial={reduce ? false : { opacity: 0, y: 12, scale: 0.98 }}
+      animate={
+        record.leaving
+          ? { opacity: 0, y: 8, scale: 0.98 }
+          : { opacity: 1, y: 0, scale: 1 }
+      }
+      transition={{ duration: reduce ? 0.01 : 0.22, ease: EASE_FLUID }}
       className={cn(
         "rail pointer-events-auto w-full max-w-sm overflow-hidden rounded-card border border-border bg-surface/95 shadow-e3 backdrop-blur-xl",
-        tone.rail,
-        record.leaving ? "animate-out" : "animate-fade-in-up"
+        tone.rail
       )}
-      style={
-        record.leaving
-          ? {
-              animation: `apple-enter-up ${EXIT_MS}ms var(--ease-apple-fluid) reverse forwards`,
-            }
-          : undefined
-      }
     >
       <div className="flex items-start gap-3 p-3.5 pl-4">
         <span
@@ -223,7 +225,7 @@ function ToastCard({
           <X className="size-3.5" />
         </button>
       </div>
-    </div>
+    </motion.div>
   );
 }
 

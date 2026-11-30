@@ -20,6 +20,8 @@ import { StatTile } from "@/components/ui/StatTile";
 import { SkeletonRows, SkeletonStat } from "@/components/ui/Skeleton";
 import { useToast } from "@/components/ui/Toast";
 import { EmptyState, PageHeader, SearchBar } from "@/components/shared";
+import { ClinicalCarousel } from "@/components/motion";
+import { DayLoadChart, buildDayLoad } from "@/components/charts/DayLoadChart";
 import {
   PatientIdentity,
   SectionHeading,
@@ -273,6 +275,22 @@ export const RecepcionDashboardView: React.FC = () => {
         </div>
       </section>
 
+      {!isLoading && activeAppointments.length > 0 && (
+        <section
+          aria-label="Llegadas por hora"
+          className="rounded-panel border border-border bg-surface p-5 shadow-e1"
+        >
+          <SectionHeading
+            eyebrow="Jornada"
+            title="Llegadas frente a agenda"
+            description="Citas programadas y pacientes que ya pasaron por mostrador, por hora."
+          />
+          <div className="mt-4">
+            <DayLoadChart data={buildDayLoad(appointments)} showArrivals />
+          </div>
+        </section>
+      )}
+
       {/* ------------------------------------ Llegadas y confirmaciones */}
       <div className="grid grid-cols-1 gap-6 xl:grid-cols-12">
         <section className="space-y-3 xl:col-span-7">
@@ -382,46 +400,31 @@ export const RecepcionDashboardView: React.FC = () => {
                 Todas las citas del día están confirmadas
               </p>
             </div>
-          ) : (
+          ) : toConfirm.length === 1 ? (
             <Card rail="caution" className="divide-y divide-border-subtle">
-              {toConfirm.map((appointment, index) => (
-                <div
+              {toConfirm.map((appointment) => (
+                <ConfirmCard
                   key={appointment.id}
-                  className="stagger space-y-2.5 p-3.5 pl-4 transition-colors duration-150 hover:bg-surface-muted"
-                  style={{ "--i": index } as React.CSSProperties}
-                >
-                  <PatientIdentity
-                    name={appointment.patientName}
-                    recordNumber={appointment.patientRecordNumber}
-                    meta={`${appointment.startTime} hrs · ${appointment.specialty}`}
-                    size="sm"
-                  />
-
-                  <div className="flex items-center gap-2">
-                    <Button
-                      variant="outline"
-                      size="sm"
-                      className="flex-1"
-                      isLoading={busyId === appointment.id}
-                      onClick={() => handleConfirm(appointment)}
-                      leftIcon={
-                        <CheckCircle2 className="size-3.5 text-stable" />
-                      }
-                    >
-                      Confirmar
-                    </Button>
-                    <Button
-                      variant="outline"
-                      size="icon"
-                      onClick={() => setDetailAppointment(appointment)}
-                      aria-label={`Ver detalle de la cita de ${appointment.patientName}`}
-                    >
-                      <Eye className="size-4" />
-                    </Button>
-                  </div>
-                </div>
+                  appointment={appointment}
+                  busy={busyId === appointment.id}
+                  onConfirm={() => handleConfirm(appointment)}
+                  onDetail={() => setDetailAppointment(appointment)}
+                />
               ))}
             </Card>
+          ) : (
+            <ClinicalCarousel label="Citas pendientes de confirmación">
+              {toConfirm.map((appointment) => (
+                <Card key={appointment.id} rail="caution" className="h-full">
+                  <ConfirmCard
+                    appointment={appointment}
+                    busy={busyId === appointment.id}
+                    onConfirm={() => handleConfirm(appointment)}
+                    onDetail={() => setDetailAppointment(appointment)}
+                  />
+                </Card>
+              ))}
+            </ClinicalCarousel>
           )}
         </section>
       </div>
@@ -467,3 +470,46 @@ export const RecepcionDashboardView: React.FC = () => {
     </div>
   );
 };
+
+function ConfirmCard({
+  appointment,
+  busy,
+  onConfirm,
+  onDetail,
+}: {
+  appointment: Appointment;
+  busy: boolean;
+  onConfirm: () => void;
+  onDetail: () => void;
+}) {
+  return (
+    <div className="space-y-2.5 p-3.5 pl-4">
+      <PatientIdentity
+        name={appointment.patientName}
+        recordNumber={appointment.patientRecordNumber}
+        meta={`${appointment.startTime} hrs · ${appointment.specialty}`}
+        size="sm"
+      />
+      <div className="flex items-center gap-2">
+        <Button
+          variant="outline"
+          size="sm"
+          className="flex-1"
+          isLoading={busy}
+          onClick={onConfirm}
+          leftIcon={<CheckCircle2 className="size-3.5 text-stable" />}
+        >
+          Confirmar
+        </Button>
+        <Button
+          variant="outline"
+          size="icon"
+          onClick={onDetail}
+          aria-label={`Ver detalle de la cita de ${appointment.patientName}`}
+        >
+          <Eye className="size-4" />
+        </Button>
+      </div>
+    </div>
+  );
+}

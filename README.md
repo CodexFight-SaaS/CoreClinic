@@ -72,7 +72,7 @@ La pantalla de inicio de sesión incluye selección rápida por perfil operativo
 | **Recepción** | `recepcion@hospitalmetropolitano.com` | `/recepcion` | Búsqueda en mostrador, registro de llegadas, confirmaciones y citas |
 | **Administración** | `admin@hospitalmetropolitano.com` | `/configuracion-inicial` | Configuración de sede, catálogo de servicios, consultorios y personal |
 
-También es posible alternar de perfil en cualquier momento sin cerrar sesión desde el menú de usuario en la barra superior derecha, o abrir la ventana institucional **«Acerca de CoreClinic · CodexFight»** desde el menú lateral o el encabezado.
+También es posible alternar de perfil en cualquier momento sin cerrar sesión desde el menú de usuario en la barra superior derecha, abrir la ficha **«Mi perfil»** desde la tarjeta de sesión del menú lateral o el mismo menú, revisar la bandeja de **avisos clínicos** desde la campana del encabezado, configurar la **sede y los consultorios** en una modal superpuesta —sin abandonar la pantalla en curso— desde el menú lateral o el menú de usuario, o abrir la ventana institucional **«Acerca de CoreClinic · CodexFight»** desde el menú lateral o el encabezado.
 
 ---
 

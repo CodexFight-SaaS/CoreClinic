@@ -1,9 +1,9 @@
 "use client";
 
-import React, { useCallback, useEffect, useRef } from "react";
+import React from "react";
+import { Modal as HeroModal } from "@heroui/react";
 import { cn } from "@/lib/utils";
 import { X } from "@/components/ui/Icons";
-import { usePresence } from "@/lib/hooks";
 import { toFieldId } from "@/lib/fieldId";
 
 export interface ModalProps {
@@ -13,10 +13,12 @@ export interface ModalProps {
   description?: string;
   children: React.ReactNode;
   footer?: React.ReactNode;
-  size?: "sm" | "md" | "lg" | "xl" | "full";
+  size?: "sm" | "md" | "lg" | "xl" | "2xl" | "full";
   className?: string;
   /** Oculta la X de cierre (flujos que exigen una decisión explícita). */
   hideCloseButton?: boolean;
+  /** Nombre accesible cuando el diálogo no muestra un título propio. */
+  ariaLabel?: string;
 }
 
 const SIZE_STYLES: Record<NonNullable<ModalProps["size"]>, string> = {
@@ -24,13 +26,32 @@ const SIZE_STYLES: Record<NonNullable<ModalProps["size"]>, string> = {
   md: "sm:max-w-lg",
   lg: "sm:max-w-2xl",
   xl: "sm:max-w-4xl",
-  full: "sm:max-w-[min(95vw,80rem)] sm:h-[90vh]",
+  "2xl": "sm:max-w-[min(95vw,68rem)]",
+  full: "sm:max-w-[min(95vw,80rem)]",
 };
 
-const FOCUSABLE =
-  'a[href], button:not([disabled]), textarea:not([disabled]), input:not([disabled]):not([type="hidden"]), select:not([disabled]), [tabindex]:not([tabindex="-1"])';
+/* -------------------------------------------------------------------------- */
+/* Estilos · tema HeroUI "Blanco Premium"                                     */
+/* -------------------------------------------------------------------------- */
 
-const EXIT_MS = 180;
+/**
+ * z-80 conserva el orden del sistema: menús flotantes por encima del diálogo
+ * (un Select dentro del modal debe abrirse sobre él) y avisos por encima de
+ * todo. HeroUI traería 100000 por defecto y hundiría los toasts.
+ */
+const BACKDROP = "z-[80] bg-scrim backdrop-blur-xs";
+
+/** En móvil el diálogo se ancla abajo —hoja inferior—; en sm se centra. */
+const CONTAINER = "w-full p-0 sm:w-full sm:p-6";
+
+/**
+ * `max-w-none` desactiva el tope de ancho que HeroUI pone en el diálogo según
+ * su propia escala de tamaños: aquí el ancho lo fija el contenedor, con la
+ * escala del producto (sm…full).
+ */
+const DIALOG =
+  "flex max-h-[92vh] min-h-0 w-full max-w-none flex-col overflow-hidden border border-border bg-surface p-0 shadow-e3 outline-none " +
+  "rounded-t-dialog sm:rounded-dialog";
 
 export const Modal: React.FC<ModalProps> = ({
   isOpen,
@@ -42,157 +63,81 @@ export const Modal: React.FC<ModalProps> = ({
   size = "md",
   className,
   hideCloseButton = false,
+  ariaLabel,
 }) => {
-  const { shouldRender, state } = usePresence(isOpen, EXIT_MS);
-  const dialogRef = useRef<HTMLDivElement>(null);
-  const restoreFocusRef = useRef<HTMLElement | null>(null);
+  const titleId =
+    typeof title === "string" ? toFieldId(title, "dialogo") : undefined;
 
-  const titleId = typeof title === "string" ? toFieldId(title, "dialogo") : undefined;
-
-  /* Cierre con Escape + ciclo de foco contenido en el diálogo (WCAG 2.2). */
-  const handleKeyDown = useCallback(
-    (event: KeyboardEvent) => {
-      if (event.key === "Escape") {
-        event.stopPropagation();
-        onClose();
-        return;
-      }
-
-      if (event.key !== "Tab" || !dialogRef.current) return;
-
-      const focusables = Array.from(
-        dialogRef.current.querySelectorAll<HTMLElement>(FOCUSABLE)
-      ).filter((element) => element.offsetParent !== null);
-
-      if (focusables.length === 0) return;
-
-      const first = focusables[0];
-      const last = focusables[focusables.length - 1];
-
-      if (event.shiftKey && document.activeElement === first) {
-        event.preventDefault();
-        last.focus();
-      } else if (!event.shiftKey && document.activeElement === last) {
-        event.preventDefault();
-        first.focus();
-      }
+  const handleOpenChange = React.useCallback(
+    (open: boolean) => {
+      if (!open) onClose();
     },
     [onClose]
   );
 
-  useEffect(() => {
-    if (!isOpen) return;
-
-    restoreFocusRef.current = document.activeElement as HTMLElement | null;
-
-    const { overflow, paddingRight } = document.body.style;
-    const scrollbar = window.innerWidth - document.documentElement.clientWidth;
-    document.body.style.overflow = "hidden";
-    if (scrollbar > 0) document.body.style.paddingRight = `${scrollbar}px`;
-
-    window.addEventListener("keydown", handleKeyDown, true);
-
-    // Enfoca el primer control útil del diálogo tras la animación de entrada.
-    const focusTimer = setTimeout(() => {
-      const target = dialogRef.current?.querySelector<HTMLElement>(FOCUSABLE);
-      (target ?? dialogRef.current)?.focus();
-    }, 60);
-
-    return () => {
-      document.body.style.overflow = overflow;
-      document.body.style.paddingRight = paddingRight;
-      window.removeEventListener("keydown", handleKeyDown, true);
-      clearTimeout(focusTimer);
-      restoreFocusRef.current?.focus?.();
-    };
-  }, [isOpen, handleKeyDown]);
-
-  if (!shouldRender) return null;
-
-  const isLeaving = state === "leaving";
-
   return (
-    <div
-      className="fixed inset-0 z-[80] flex items-end justify-center sm:items-center sm:p-6"
-      role="presentation"
+    <HeroModal.Backdrop
+      className={BACKDROP}
+      isDismissable
+      isOpen={isOpen}
+      variant="transparent"
+      onOpenChange={handleOpenChange}
     >
-      {/* Velo: oscurece y desenfoca con vibrancia tipo macOS / iPadOS */}
-      <div
-        aria-hidden="true"
-        onClick={onClose}
-        className={cn(
-          "fixed inset-0 bg-scrim backdrop-blur-xs transition-opacity duration-300 ease-[var(--ease-apple-fluid)]",
-          isLeaving ? "opacity-0" : "opacity-100"
-        )}
-        style={{ opacity: state === "entering" ? 0 : undefined }}
-      />
-
-      <div
-        ref={dialogRef}
-        role="dialog"
-        aria-modal="true"
-        aria-labelledby={titleId}
-        tabIndex={-1}
-        className={cn(
-          "relative z-10 flex max-h-[92vh] w-full flex-col overflow-hidden border border-border bg-surface shadow-e3 focus:outline-none",
-          "rounded-t-dialog sm:rounded-dialog",
-          "transition-[opacity,transform] duration-320 ease-[var(--ease-apple-fluid)]",
-          isLeaving
-            ? "translate-y-4 scale-[0.96] opacity-0"
-            : state === "entering"
-              ? "translate-y-4 scale-[0.96] opacity-0"
-              : "translate-y-0 scale-100 opacity-100",
-          SIZE_STYLES[size],
-          className
-        )}
+      <HeroModal.Container
+        className={cn(CONTAINER, size === "full" && "sm:h-[90vh]", SIZE_STYLES[size])}
+        placement="auto"
       >
-        {/* Asa de arrastre en móvil: señala que es una hoja inferior */}
-        <div
-          aria-hidden="true"
-          className="mx-auto mt-2.5 h-1 w-10 shrink-0 rounded-full bg-border-strong sm:hidden"
-        />
+        <HeroModal.Dialog
+          aria-label={titleId ? undefined : (ariaLabel ?? "Diálogo")}
+          aria-labelledby={titleId}
+          className={cn(DIALOG, size === "full" && "sm:h-full", className)}
+        >
+          {/* Asa de arrastre en móvil: señala que es una hoja inferior */}
+          <div
+            aria-hidden="true"
+            className="mx-auto mt-2.5 h-1 w-10 shrink-0 rounded-full bg-border-strong sm:hidden"
+          />
 
-        {(title || description || !hideCloseButton) && (
-          <header className="flex items-start justify-between gap-4 border-b border-border-subtle px-5 py-4 sm:px-6">
-            <div className="min-w-0 space-y-1">
-              {title && (
-                <h2
-                  id={titleId}
-                  className="font-display text-lg leading-tight font-semibold tracking-[-0.018em] text-heading"
+          {(title || description || !hideCloseButton) && (
+            <header className="flex shrink-0 items-start justify-between gap-4 border-b border-border-subtle px-5 py-4 sm:px-6">
+              <div className="min-w-0 space-y-1">
+                {title && (
+                  <h2
+                    id={titleId}
+                    className="font-display text-lg leading-tight font-semibold tracking-[-0.018em] text-heading"
+                  >
+                    {title}
+                  </h2>
+                )}
+                {description && (
+                  <p className="text-xs leading-relaxed text-text-secondary">
+                    {description}
+                  </p>
+                )}
+              </div>
+
+              {!hideCloseButton && (
+                <HeroModal.CloseTrigger
+                  aria-label="Cerrar"
+                  className="-mt-1 -mr-1.5 grid size-9 shrink-0 cursor-pointer place-items-center rounded-control text-text-tertiary outline-none transition-colors duration-150 hover:bg-surface-sunken hover:text-text-primary data-[focus-visible=true]:ring-[3px] data-[focus-visible=true]:ring-primary/15"
                 >
-                  {title}
-                </h2>
+                  <X className="size-4.5" />
+                </HeroModal.CloseTrigger>
               )}
-              {description && (
-                <p className="text-xs leading-relaxed text-text-secondary">
-                  {description}
-                </p>
-              )}
-            </div>
+            </header>
+          )}
 
-            {!hideCloseButton && (
-              <button
-                type="button"
-                onClick={onClose}
-                aria-label="Cerrar"
-                className="-mt-1 -mr-1.5 grid size-9 shrink-0 cursor-pointer place-items-center rounded-control text-text-tertiary transition-colors duration-150 hover:bg-surface-sunken hover:text-text-primary"
-              >
-                <X className="size-4.5" />
-              </button>
-            )}
-          </header>
-        )}
+          <div className="min-h-0 flex-1 space-y-4 overflow-y-auto px-5 py-5 sm:px-6">
+            {children}
+          </div>
 
-        <div className="flex-1 space-y-4 overflow-y-auto px-5 py-5 sm:px-6">
-          {children}
-        </div>
-
-        {footer && (
-          <footer className="flex shrink-0 flex-col-reverse items-stretch gap-2.5 border-t border-border-subtle bg-surface-muted/70 px-5 py-3.5 sm:flex-row sm:items-center sm:justify-end sm:px-6">
-            {footer}
-          </footer>
-        )}
-      </div>
-    </div>
+          {footer && (
+            <footer className="flex shrink-0 flex-col-reverse items-stretch gap-2.5 border-t border-border-subtle bg-surface-muted/70 px-5 pt-3.5 pb-[max(0.875rem,env(safe-area-inset-bottom))] sm:flex-row sm:items-center sm:justify-end sm:px-6 sm:pb-3.5">
+              {footer}
+            </footer>
+          )}
+        </HeroModal.Dialog>
+      </HeroModal.Container>
+    </HeroModal.Backdrop>
   );
 };

@@ -4,23 +4,18 @@ import React, { useMemo, useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import {
-  AlertCircle,
   ArrowRight,
-  Eye,
-  EyeOff,
-  LogIn,
-  Mail,
   Stethoscope,
   UserRound,
   ShieldCheck,
 } from "@/components/ui/Icons";
+import { authService, getHomeRouteForRole } from "@/features/auth/services/authService";
 import {
-  authService,
-  getHomeRouteForRole,
-} from "@/features/auth/services/authService";
-import { Button } from "@/components/ui/Button";
-import { Input } from "@/components/ui/Input";
-import { Checkbox } from "@/components/ui/Checkbox";
+  ClinicCheck,
+  ClinicField,
+  ClinicNotice,
+  ClinicSubmit,
+} from "@/components/heroui/ClinicControls";
 import { useToast } from "@/components/ui/Toast";
 import { cn } from "@/lib/utils";
 import type { UserRole } from "@/features/auth/types";
@@ -68,7 +63,7 @@ export default function LoginPage() {
     setIsLoading(true);
 
     try {
-      const result = await authService.login(email, password);
+      const result = await authService.login(email, password, rememberMe);
 
       if (!result.success || !result.user) {
         setError(result.error ?? "No fue posible validar las credenciales.");
@@ -156,62 +151,46 @@ export default function LoginPage() {
       </section>
 
       <form onSubmit={handleSubmit} className="space-y-4" noValidate>
-        {error && (
-          <div
-            role="alert"
-            className="animate-fade-in-down flex items-start gap-2.5 rounded-card border border-critical-line bg-critical-tint px-3.5 py-3 text-xs leading-relaxed text-critical-ink"
-          >
-            <AlertCircle className="mt-px size-4 shrink-0 text-critical" />
-            <span>{error}</span>
-          </div>
-        )}
+        {error && <ClinicNotice status="danger">{error}</ClinicNotice>}
 
-        <Input
+        <ClinicField
           label="Correo institucional"
           name="email"
           type="email"
           autoComplete="username"
           value={email}
-          onChange={(event) => setEmail(event.target.value)}
+          onChange={setEmail}
           placeholder="nombre@hospital.com"
-          leftIcon={<Mail className="size-4" />}
           required
         />
 
-        <div className="relative">
-          <Input
-            label="Contraseña"
-            name="password"
-            type={showPassword ? "text" : "password"}
-            autoComplete="current-password"
-            value={password}
-            onChange={(event) => setPassword(event.target.value)}
-            placeholder="••••••••"
-            required
-          />
-          <button
-            type="button"
-            onClick={() => setShowPassword((visible) => !visible)}
-            aria-label={
-              showPassword ? "Ocultar contraseña" : "Mostrar contraseña"
-            }
-            className="absolute top-[1.75rem] right-1.5 grid size-8 cursor-pointer place-items-center rounded-chip text-text-tertiary transition-colors duration-150 hover:bg-surface-sunken hover:text-text-primary"
-          >
-            {showPassword ? (
-              <EyeOff className="size-4" />
-            ) : (
-              <Eye className="size-4" />
-            )}
-          </button>
-        </div>
+        <ClinicField
+          label="Contraseña"
+          name="password"
+          type={showPassword ? "text" : "password"}
+          autoComplete="current-password"
+          value={password}
+          onChange={setPassword}
+          placeholder="••••••••"
+          required
+        />
+
+        <button
+          type="button"
+          onClick={() => setShowPassword((visible) => !visible)}
+          className="cursor-pointer text-xs font-semibold text-primary"
+        >
+          {showPassword ? "Ocultar contraseña" : "Mostrar contraseña"}
+        </button>
 
         <div className="flex flex-wrap items-center justify-between gap-3 pt-0.5">
-          <Checkbox
-            label="Recordar esta sesión"
+          <ClinicCheck
             name="remember"
-            checked={rememberMe}
-            onChange={(event) => setRememberMe(event.target.checked)}
-          />
+            isSelected={rememberMe}
+            onChange={setRememberMe}
+          >
+            Recordar esta sesión
+          </ClinicCheck>
           <Link
             href="/recuperar-acceso"
             className="rounded-chip text-xs font-semibold text-primary transition-colors duration-150 hover:text-primary-dark"
@@ -220,15 +199,7 @@ export default function LoginPage() {
           </Link>
         </div>
 
-        <Button
-          type="submit"
-          size="lg"
-          className="w-full"
-          isLoading={isLoading}
-          rightIcon={<LogIn className="size-4" />}
-        >
-          Abrir espacio de trabajo
-        </Button>
+        <ClinicSubmit pending={isLoading}>Abrir espacio de trabajo</ClinicSubmit>
       </form>
 
       <footer className="flex flex-col items-center gap-1.5 border-t border-border pt-5 text-center">

@@ -19,6 +19,8 @@ import { Badge } from "@/components/ui/Badge";
 import { Card } from "@/components/ui/Card";
 import { StatTile } from "@/components/ui/StatTile";
 import { SkeletonRows, SkeletonStat } from "@/components/ui/Skeleton";
+import { BorderBeam, ClinicalCarousel } from "@/components/motion";
+import { DayLoadChart, buildDayLoad } from "@/components/charts/DayLoadChart";
 import {
   DayTimeline,
   PatientIdentity,
@@ -27,6 +29,7 @@ import {
 } from "@/components/clinical";
 import { StatusIndicator } from "@/components/shared/StatusIndicator";
 import { useSession } from "@/features/auth/context";
+import type { Patient } from "@/features/pacientes/types";
 import { appointmentService } from "@/features/agenda/services/appointmentService";
 import { patientService } from "@/features/pacientes/services/patientService";
 import { consultationService } from "@/features/consultas/services/consultationService";
@@ -34,7 +37,7 @@ import { ordersService } from "@/features/ordenes/services/ordersService";
 import { useAsyncData } from "@/lib/hooks";
 import { getToday } from "@/lib/clinicalDate";
 import { getPriorityTone, TONE_SURFACE } from "@/lib/theme";
-import { pluralize } from "@/lib/utils";
+import { cn, pluralize } from "@/lib/utils";
 
 export const MedicoDashboardView: React.FC = () => {
   const { user } = useSession();
@@ -106,75 +109,32 @@ export const MedicoDashboardView: React.FC = () => {
       {/* --------------------- Jerarquía de 3 segundos: Siguiente paciente */}
       {isLoading ? (
         <div className="skeleton h-36 rounded-panel" />
+      ) : waitingPatients.length > 1 ? (
+        <section aria-labelledby="next-patient" className="space-y-3">
+          <p
+            id="next-patient"
+            className="text-[0.6875rem] font-bold tracking-[0.08em] text-caution-ink uppercase"
+          >
+            Sala de espera
+          </p>
+          <ClinicalCarousel label="Pacientes en sala de espera">
+            {waitingPatients.map((patient, index) => (
+              <NextPatientCard
+                key={patient.id}
+                patient={patient}
+                featured={index === 0}
+              />
+            ))}
+          </ClinicalCarousel>
+        </section>
       ) : nextPatient ? (
-        <section
-          aria-labelledby="next-patient"
-          className="relative overflow-hidden rounded-panel border border-border bg-surface p-6 shadow-xs"
-        >
-          <div className="flex flex-col gap-6 lg:flex-row lg:items-center lg:justify-between">
-            <div className="min-w-0 space-y-3">
-              <div className="flex flex-wrap items-center gap-2.5">
-                <StatusIndicator status="warning" pulse />
-                <p
-                  id="next-patient"
-                  className="text-[0.6875rem] font-bold tracking-[0.08em] text-caution-ink uppercase"
-                >
-                  Siguiente en sala de espera
-                </p>
-                <span aria-hidden="true" className="text-border-strong">
-                  ·
-                </span>
-                <span className="text-xs font-medium text-text-secondary">
-                  {nextPatient.assignedService}
-                </span>
-              </div>
-
-              <div className="flex flex-wrap items-baseline gap-x-3 gap-y-2">
-                <h2 className="font-display text-2xl leading-tight font-semibold tracking-[-0.025em] text-heading">
-                  {nextPatient.firstName} {nextPatient.lastName}
-                </h2>
-                <span className="num text-xs font-semibold text-text-tertiary">
-                  {nextPatient.recordNumber}
-                </span>
-                <span className="num rounded-chip border border-border bg-surface-muted px-2 py-0.5 text-xs font-semibold text-heading">
-                  Grupo {nextPatient.bloodType}
-                </span>
-              </div>
-
-              {/* Alergias: única señal cromática de alerta en la tarjeta */}
-              <div className="flex flex-wrap items-center gap-2 pt-0.5">
-                {nextPatient.allergies.length > 0 ? (
-                  <span className="inline-flex items-center gap-1.5 rounded-chip border border-critical-line bg-critical-tint px-2.5 py-1 text-xs font-semibold text-critical-ink">
-                    Alerta de alergias:{" "}
-                    {nextPatient.allergies
-                      .map((allergy) => `${allergy.substance} (${allergy.severity})`)
-                      .join(", ")}
-                  </span>
-                ) : (
-                  <span className="text-xs text-text-tertiary">
-                    Sin alergias medicamentosas registradas en expediente
-                  </span>
-                )}
-              </div>
-            </div>
-
-            <div className="flex shrink-0 flex-col gap-2.5 sm:flex-row lg:flex-col xl:flex-row">
-              <LinkButton
-                href={`/pacientes/${nextPatient.id}`}
-                variant="outline"
-                size="md"
-              >
-                Ver expediente
-              </LinkButton>
-              <LinkButton
-                href={`/consultas/nueva?patientId=${nextPatient.id}`}
-                size="md"
-                leftIcon={<Play className="size-4" />}
-              >
-                Llamar a consulta
-              </LinkButton>
-            </div>
-          </div>
+        <section aria-labelledby="next-patient">
+          <NextPatientCard
+            patient={nextPatient}
+            featured
+            headingId="next-patient"
+            wide
+          />
         </section>
       ) : (
         <EmptyState
@@ -239,6 +199,22 @@ export const MedicoDashboardView: React.FC = () => {
           )}
         </div>
       </section>
+
+      {!isLoading && appointments.length > 0 && (
+        <section
+          aria-label="Carga horaria de la jornada"
+          className="rounded-panel border border-border bg-surface p-5 shadow-xs"
+        >
+          <SectionHeading
+            eyebrow="Distribución"
+            title="Carga por hora"
+            description="Citas programadas entre las 08:00 y las 19:00."
+          />
+          <div className="mt-4">
+            <DayLoadChart data={buildDayLoad(appointments)} />
+          </div>
+        </section>
+      )}
 
       {/* ------------------------------------------- Jornada y trabajo abierto */}
       <div className="grid grid-cols-1 gap-8 xl:grid-cols-12">
@@ -438,3 +414,85 @@ export const MedicoDashboardView: React.FC = () => {
     </div>
   );
 };
+
+function NextPatientCard({
+  patient,
+  featured,
+  headingId,
+  wide = false,
+}: {
+  patient: Patient;
+  featured?: boolean;
+  headingId?: string;
+  wide?: boolean;
+}) {
+  return (
+    <article className="relative h-full overflow-hidden rounded-panel border border-border bg-surface p-6 shadow-xs">
+      {featured && <BorderBeam />}
+      <div
+        className={cn(
+          "flex h-full flex-col gap-6",
+          wide && "lg:flex-row lg:items-center lg:justify-between"
+        )}
+      >
+        <div className="min-w-0 space-y-3">
+          <div className="flex flex-wrap items-center gap-2.5">
+            <StatusIndicator status="warning" pulse />
+            <p className="text-[0.6875rem] font-bold tracking-[0.08em] text-caution-ink uppercase">
+              {featured ? "Siguiente en sala de espera" : "En sala de espera"}
+            </p>
+            <span aria-hidden="true" className="text-border-strong">
+              ·
+            </span>
+            <span className="text-xs font-medium text-text-secondary">
+              {patient.assignedService}
+            </span>
+          </div>
+
+          <div className="flex flex-wrap items-baseline gap-x-3 gap-y-2">
+            <h2
+              id={headingId}
+              className="font-display text-2xl leading-tight font-semibold tracking-[-0.025em] text-heading"
+            >
+              {patient.firstName} {patient.lastName}
+            </h2>
+            <span className="num text-xs font-semibold text-text-tertiary">
+              {patient.recordNumber}
+            </span>
+            <span className="num rounded-chip border border-border bg-surface-muted px-2 py-0.5 text-xs font-semibold text-heading">
+              Grupo {patient.bloodType}
+            </span>
+          </div>
+
+          <div className="flex flex-wrap items-center gap-2 pt-0.5">
+            {patient.allergies.length > 0 ? (
+              <span className="inline-flex items-center gap-1.5 rounded-chip border border-critical-line bg-critical-tint px-2.5 py-1 text-xs font-semibold text-critical-ink">
+                Alerta de alergias:{" "}
+                {patient.allergies
+                  .map((allergy) => `${allergy.substance} (${allergy.severity})`)
+                  .join(", ")}
+              </span>
+            ) : (
+              <span className="text-xs text-text-tertiary">
+                Sin alergias medicamentosas registradas en expediente
+              </span>
+            )}
+          </div>
+        </div>
+
+        <div className="flex shrink-0 flex-col gap-2.5 sm:flex-row lg:flex-col xl:flex-row">
+          <LinkButton href={`/pacientes/${patient.id}`} variant="outline" size="md">
+            Ver expediente
+          </LinkButton>
+          <LinkButton
+            href={`/consultas/nueva?patientId=${patient.id}`}
+            size="md"
+            leftIcon={<Play className="size-4" />}
+          >
+            Llamar a consulta
+          </LinkButton>
+        </div>
+      </div>
+    </article>
+  );
+}
