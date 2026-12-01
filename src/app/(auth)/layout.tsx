@@ -1,7 +1,17 @@
 "use client";
 
 import React, { useState } from "react";
-import { CalendarCheck, FileHeart, Info, ShieldCheck } from "@/components/ui/Icons";
+import Link from "next/link";
+import { usePathname } from "next/navigation";
+import { motion, useReducedMotion } from "motion/react";
+import {
+  Building2,
+  CalendarCheck,
+  FileHeart,
+  Info,
+  LogIn,
+  ShieldCheck,
+} from "@/components/ui/Icons";
 import {
   BrandMark,
   BrandWordmark,
@@ -9,8 +19,19 @@ import {
   PulseLine,
 } from "@/components/ui/PulseLine";
 import { ThemeToggle } from "@/components/layout/Theme";
-import { AtmosphericField, ClinicMarquee } from "@/components/motion";
+import {
+  AtmosphericField,
+  AuthRouteTransition,
+  ClinicMarquee,
+} from "@/components/motion";
 import { AboutModal } from "@/components/layout/AboutModal";
+import { EASE_FLUID } from "@/lib/motion";
+import { cn } from "@/lib/utils";
+
+const AUTH_TABS = [
+  { href: "/login", label: "Iniciar sesión", icon: LogIn },
+  { href: "/registro", label: "Registrar institución", icon: Building2 },
+] as const;
 
 /** Capacidades reales del producto; no cifras inventadas ni testimonios falsos. */
 const CAPABILITIES = [
@@ -40,6 +61,10 @@ export default function AuthLayout({
   children: React.ReactNode;
 }) {
   const [isAboutOpen, setIsAboutOpen] = useState(false);
+  const pathname = usePathname();
+  const reduce = useReducedMotion();
+  const showModeSwitcher =
+    pathname === "/login" || pathname === "/registro";
 
   return (
     <div className="flex min-h-screen flex-col lg:grid lg:grid-cols-[minmax(0,1fr)_minmax(0,1.1fr)] xl:grid-cols-[minmax(0,1fr)_minmax(0,1fr)]">
@@ -175,8 +200,56 @@ export default function AuthLayout({
           <ClinicMarquee duration={40} tone="canvas" />
         </div>
 
-        <div className="flex flex-1 items-center justify-center px-4 py-8 sm:px-8 sm:py-12">
-          <div className="w-full max-w-[26rem] animate-fade-in-up">{children}</div>
+        <div className="flex flex-1 items-center justify-center overflow-x-clip px-4 py-6 sm:px-8 sm:py-10">
+          <div className="w-full max-w-[28rem] sm:rounded-[18px] sm:border sm:border-border/80 sm:bg-surface/75 sm:p-7 sm:shadow-e2 sm:backdrop-blur-md">
+            {showModeSwitcher ? (
+              <nav
+                aria-label="Cambiar entre acceso y registro"
+                className="mb-6 grid grid-cols-2 gap-1 rounded-[12px] border border-border bg-surface-muted/90 p-1 shadow-xs"
+              >
+                {AUTH_TABS.map((tab) => {
+                  const Icon = tab.icon;
+                  const isActive = pathname === tab.href;
+
+                  return (
+                    <Link
+                      key={tab.href}
+                      href={tab.href}
+                      aria-current={isActive ? "page" : undefined}
+                      className={cn(
+                        "relative z-0 flex min-h-10 items-center justify-center gap-1.5 rounded-[9px] px-3 py-2 text-xs font-semibold transition-colors duration-200 sm:text-[0.8125rem]",
+                        isActive
+                          ? "text-heading"
+                          : "text-text-tertiary hover:text-text-primary"
+                      )}
+                    >
+                      {isActive ? (
+                        <motion.span
+                          layoutId="auth-mode-pill"
+                          aria-hidden="true"
+                          transition={
+                            reduce
+                              ? { duration: 0.01 }
+                              : { duration: 0.32, ease: EASE_FLUID }
+                          }
+                          className="absolute inset-0 -z-10 rounded-[9px] border border-border bg-surface shadow-sm"
+                        />
+                      ) : null}
+                      <Icon
+                        className={cn(
+                          "size-3.5 shrink-0 transition-colors duration-200",
+                          isActive ? "text-primary" : "text-text-tertiary"
+                        )}
+                      />
+                      <span className="truncate">{tab.label}</span>
+                    </Link>
+                  );
+                })}
+              </nav>
+            ) : null}
+
+            <AuthRouteTransition>{children}</AuthRouteTransition>
+          </div>
         </div>
 
         <footer className="hidden items-center justify-between gap-4 border-t border-border px-8 py-4 text-[0.6875rem] text-text-tertiary lg:flex">

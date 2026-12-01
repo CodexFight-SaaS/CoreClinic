@@ -1,13 +1,16 @@
 "use client";
 
-import React, { useMemo, useState } from "react";
+import React, { useMemo, useRef, useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import {
   ArrowRight,
+  Check,
+  Lock,
+  Mail,
+  ShieldCheck,
   Stethoscope,
   UserRound,
-  ShieldCheck,
 } from "@/components/ui/Icons";
 import { authService, getHomeRouteForRole } from "@/features/auth/services/authService";
 import {
@@ -53,13 +56,13 @@ export default function LoginPage() {
   const router = useRouter();
   const { toast } = useToast();
   const { begin: beginTransition } = useSessionTransition();
+  const formRef = useRef<HTMLFormElement>(null);
 
   const demoUsers = useMemo(() => authService.getDemoUsers(), []);
   const [email, setEmail] = useState(
     "dra.alarcon@hospitalmetropolitano.com"
   );
   const [password, setPassword] = useState(DEMO_PASSWORD);
-  const [showPassword, setShowPassword] = useState(false);
   const [rememberMe, setRememberMe] = useState(true);
   const [error, setError] = useState<string | null>(null);
   const [fieldErrors, setFieldErrors] = useState<{
@@ -82,6 +85,12 @@ export default function LoginPage() {
     setFieldErrors(errors);
 
     if (!isValid) {
+      const firstInvalidName = Object.keys(errors)[0];
+      if (firstInvalidName) {
+        formRef.current
+          ?.querySelector<HTMLInputElement>(`input[name="${firstInvalidName}"]`)
+          ?.focus();
+      }
       toast({
         tone: "warning",
         title: emptyFieldsTitle(missing.length),
@@ -130,7 +139,7 @@ export default function LoginPage() {
     <div className="space-y-5">
       <header className="space-y-1.5">
         <p className="eyebrow">Acceso institucional</p>
-        <h1 className="font-display text-[1.75rem] leading-tight font-semibold tracking-[-0.028em] text-heading">
+        <h1 className="font-display text-[1.625rem] leading-tight font-semibold tracking-[-0.028em] text-heading sm:text-[1.75rem]">
           Iniciar sesión
         </h1>
         <p className="text-sm leading-relaxed text-text-secondary">
@@ -142,10 +151,10 @@ export default function LoginPage() {
       {/* Acceso rápido por perfil: la demostración se recorre por rol */}
       <section
         aria-label="Perfiles de demostración"
-        className="rounded-card border border-border bg-surface p-3 shadow-e1"
+        className="rounded-[12px] border border-border bg-surface-muted/60 p-3 shadow-xs"
       >
         <p className="eyebrow mb-2.5">Entrar como</p>
-        <div className="grid grid-cols-3 gap-2">
+        <div className="grid grid-cols-1 gap-2 min-[380px]:grid-cols-3">
           {demoUsers.slice(0, 3).map((user) => {
             const meta = ROLE_META[user.role];
             const Icon = meta.icon;
@@ -163,44 +172,73 @@ export default function LoginPage() {
                   setFieldErrors({});
                 }}
                 className={cn(
-                  "group cursor-pointer rounded-field border p-2.5 text-left",
-                  "transition-[border-color,background-color,transform] duration-150 ease-out-quint active:scale-[0.98]",
+                  "apple-press group relative flex min-h-12 cursor-pointer items-center gap-2.5 rounded-[10px] border p-2.5 text-left min-[380px]:block",
+                  "transition-[border-color,background-color,box-shadow,transform] duration-200 ease-out",
                   isSelected
-                    ? "border-primary bg-primary-light shadow-e1"
-                    : "border-border bg-surface-muted hover:border-border-strong hover:bg-surface"
+                    ? "border-primary bg-primary-light shadow-sm ring-1 ring-primary/20"
+                    : "border-border bg-surface/85 hover:border-border-strong hover:bg-surface"
                 )}
               >
-                <Icon
-                  className={cn(
-                    "size-4 transition-colors duration-150",
-                    isSelected ? "text-primary" : "text-text-tertiary"
-                  )}
-                />
-                <span
-                  className={cn(
-                    "mt-1.5 block text-xs leading-tight font-semibold",
-                    isSelected ? "text-primary-deep" : "text-text-primary"
-                  )}
-                >
-                  {meta.label}
-                </span>
-                <span className="block truncate text-[0.625rem] leading-tight text-text-tertiary">
-                  {meta.hint}
-                </span>
+                <div className="flex items-center justify-between">
+                  <span
+                    className={cn(
+                      "grid size-7 shrink-0 place-items-center rounded-[7px] transition-colors duration-200",
+                      isSelected
+                        ? "bg-primary/15 text-primary"
+                        : "bg-surface-muted text-text-tertiary group-hover:text-text-secondary"
+                    )}
+                  >
+                    <Icon className="size-4" />
+                  </span>
+                  {isSelected ? (
+                    <span
+                      aria-hidden="true"
+                      className="hidden size-4 place-items-center rounded-full bg-primary text-on-accent min-[380px]:grid"
+                    >
+                      <Check className="size-2.5" />
+                    </span>
+                  ) : null}
+                </div>
+                <div className="min-w-0 flex-1 min-[380px]:mt-2">
+                  <span
+                    className={cn(
+                      "block text-xs leading-tight font-semibold",
+                      isSelected ? "text-primary-deep" : "text-heading"
+                    )}
+                  >
+                    {meta.label}
+                  </span>
+                  <span className="mt-0.5 block truncate text-[0.65rem] leading-tight text-text-tertiary">
+                    {meta.hint}
+                  </span>
+                </div>
+                {isSelected ? (
+                  <span
+                    aria-hidden="true"
+                    className="grid size-4 shrink-0 place-items-center rounded-full bg-primary text-on-accent min-[380px]:hidden"
+                  >
+                    <Check className="size-2.5" />
+                  </span>
+                ) : null}
               </button>
             );
           })}
         </div>
       </section>
 
-      <form onSubmit={handleSubmit} className="space-y-4" noValidate>
+      <form ref={formRef} onSubmit={handleSubmit} className="space-y-4" noValidate>
         {error && <ClinicNotice status="danger">{error}</ClinicNotice>}
 
         <ClinicField
           label="Correo institucional"
           name="email"
           type="email"
+          icon={Mail}
           autoComplete="username"
+          enterKeyHint="next"
+          spellCheck={false}
+          autoCapitalize="none"
+          autoCorrect="off"
           value={email}
           onChange={(value) => {
             setEmail(value);
@@ -216,8 +254,10 @@ export default function LoginPage() {
         <ClinicField
           label="Contraseña"
           name="password"
-          type={showPassword ? "text" : "password"}
+          type="password"
+          icon={Lock}
           autoComplete="current-password"
+          enterKeyHint="done"
           value={password}
           onChange={(value) => {
             setPassword(value);
@@ -226,17 +266,9 @@ export default function LoginPage() {
             }
           }}
           error={fieldErrors.password}
-          placeholder="••••••••"
+          placeholder="Ingrese su contraseña"
           required
         />
-
-        <button
-          type="button"
-          onClick={() => setShowPassword((visible) => !visible)}
-          className="cursor-pointer text-xs font-semibold text-primary"
-        >
-          {showPassword ? "Ocultar contraseña" : "Mostrar contraseña"}
-        </button>
 
         <div className="flex flex-wrap items-center justify-between gap-3 pt-0.5">
           <ClinicCheck
@@ -248,7 +280,7 @@ export default function LoginPage() {
           </ClinicCheck>
           <Link
             href="/recuperar-acceso"
-            className="rounded-chip text-xs font-semibold text-primary transition-colors duration-150 hover:text-primary-dark"
+            className="rounded-chip py-1 text-xs font-semibold text-primary transition-colors duration-150 hover:text-primary-dark"
           >
             ¿Olvidó su contraseña?
           </Link>
@@ -263,7 +295,7 @@ export default function LoginPage() {
         </span>
         <Link
           href="/registro"
-          className="inline-flex items-center gap-1 rounded-chip text-xs font-semibold text-primary transition-colors duration-150 hover:text-primary-dark"
+          className="inline-flex items-center gap-1 rounded-chip py-1 text-xs font-semibold text-primary transition-colors duration-150 hover:text-primary-dark"
         >
           Registrar una institución de salud
           <ArrowRight className="size-3.5" />

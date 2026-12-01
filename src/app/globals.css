@@ -893,6 +893,24 @@
     font-family: inherit;
     letter-spacing: -0.01em;
   }
+
+  /* Campo clínico premium: evita doble contorno de HeroUI manteniendo un anillo
+     de foco de alto contraste (borde + halo) en tema claro y oscuro. */
+  .clinic-input-group {
+    --input-group-bg: var(--color-surface);
+    --input-group-bg-hover: var(--color-surface);
+    --input-group-bg-focus: var(--color-surface);
+  }
+
+  .clinic-input-group:has([data-slot="input-group-input"]:focus),
+  .clinic-input-group[data-focus-within="true"],
+  .clinic-input-group[data-invalid="true"] {
+    outline: none;
+  }
+
+  .clinic-input-group [data-slot="input-group-input"]:focus-visible {
+    outline: none;
+  }
 }
 ::view-transition-old(root),
 ::view-transition-new(root) {

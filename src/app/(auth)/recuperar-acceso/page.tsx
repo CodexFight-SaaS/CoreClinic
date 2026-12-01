@@ -3,7 +3,14 @@
 import React, { useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { ArrowLeft, CheckCircle2, KeyRound } from "@/components/ui/Icons";
+import {
+  ArrowLeft,
+  CheckCircle2,
+  KeyRound,
+  Lock,
+  Mail,
+  ShieldCheck,
+} from "@/components/ui/Icons";
 import { authService } from "@/features/auth/services/authService";
 import { Button } from "@heroui/react";
 import {
@@ -164,7 +171,12 @@ export default function RecuperarAccesoPage() {
             label="Correo institucional"
             name="recovery-email"
             type="email"
+            icon={Mail}
             autoComplete="username"
+            enterKeyHint="done"
+            spellCheck={false}
+            autoCapitalize="none"
+            autoCorrect="off"
             placeholder="dra.alarcon@hospitalmetropolitano.com"
             value={email}
             onChange={(value) => {
@@ -192,7 +204,10 @@ export default function RecuperarAccesoPage() {
             label="Nueva contraseña"
             name="new-password"
             type="password"
+            icon={Lock}
             autoComplete="new-password"
+            enterKeyHint="next"
+            minLength={6}
             placeholder="Mínimo 6 caracteres"
             value={newPassword}
             onChange={(value) => {
@@ -206,7 +221,10 @@ export default function RecuperarAccesoPage() {
             label="Confirmar nueva contraseña"
             name="new-password-confirm"
             type="password"
+            icon={ShieldCheck}
             autoComplete="new-password"
+            enterKeyHint="done"
+            minLength={6}
             placeholder="Repita la nueva contraseña"
             value={confirmPassword}
             onChange={(value) => {
