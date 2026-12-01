@@ -12,6 +12,7 @@ import type { Appointment } from "../types";
 import { mockDoctors, appointmentService } from "../services/appointmentService";
 import type { Patient } from "@/features/pacientes/types";
 import { useSession } from "@/features/auth/context";
+import { useSessionTransition } from "@/components/layout/SessionTransition";
 import {
   addMinutesToTime,
   formatLongDate,
@@ -52,6 +53,7 @@ export const AppointmentModal: React.FC<AppointmentModalProps> = ({
   /* El estado se inicializa de las props: el padre remonta con `key` cuando
      cambia la franja de origen, en lugar de sincronizar con efectos. */
   const [patientId, setPatientId] = useState("");
+  const { runAction } = useSessionTransition();
   const [doctorId, setDoctorId] = useState(mockDoctors[0]?.id ?? "");
   const [date, setDate] = useState(() => defaultDate ?? getToday());
   const [startTime, setStartTime] = useState(() => defaultTime ?? "09:00");
@@ -82,52 +84,55 @@ export const AppointmentModal: React.FC<AppointmentModalProps> = ({
   }, [doctor, date, startTime, endTime, isOpen]);
 
   const handleSubmit = async (event: React.FormEvent) => {
-    event.preventDefault();
-    setError(null);
+    return runAction(async () => {
+      event.preventDefault();
+      setError(null);
 
-    const patient = patients.find((item) => item.id === effectivePatientId);
-    if (!patient || !doctor) {
-      setError("Seleccione un paciente y un profesional válidos.");
-      return;
-    }
-    if (!reason.trim()) {
-      setError("Indique el motivo clínico de la cita.");
-      return;
-    }
+      const patient = patients.find((item) => item.id === effectivePatientId);
+      if (!patient || !doctor) {
+        setError("Seleccione un paciente y un profesional válidos.");
+        return;
+      }
+      if (!reason.trim()) {
+        setError("Indique el motivo clínico de la cita.");
+        return;
+      }
 
-    setIsSaving(true);
-    const result = await appointmentService.createAppointment(
-      {
-        patientId: patient.id,
-        patientRecordNumber: patient.recordNumber,
-        patientName: `${patient.firstName} ${patient.lastName}`,
-        doctorId: doctor.id,
-        doctorName: doctor.name,
-        specialty: doctor.specialty,
-        office: doctor.office,
-        date,
-        startTime,
-        endTime,
-        durationMinutes: duration,
-        reason: reason.trim(),
-        notes: notes.trim() || undefined,
-        isFirstVisit,
-        status: "Programada",
-      },
-      user ? `${user.name} (${user.role})` : "Recepción"
-    );
-    setIsSaving(false);
+      setIsSaving(true);
+      const result = await appointmentService.createAppointment(
+        {
+          patientId: patient.id,
+          patientRecordNumber: patient.recordNumber,
+          patientName: `${patient.firstName} ${patient.lastName}`,
+          doctorId: doctor.id,
+          doctorName: doctor.name,
+          specialty: doctor.specialty,
+          office: doctor.office,
+          date,
+          startTime,
+          endTime,
+          durationMinutes: duration,
+          reason: reason.trim(),
+          notes: notes.trim() || undefined,
+          isFirstVisit,
+          status: "Programada",
+        },
+        user ? `${user.name} (${user.role})` : "Recepción"
+      );
+      setIsSaving(false);
 
-    if (!result.success || !result.appointment) {
-      setError(result.error ?? "No fue posible agendar la cita.");
-      return;
-    }
+      if (!result.success || !result.appointment) {
+        setError(result.error ?? "No fue posible agendar la cita.");
+        return;
+      }
 
-    onAppointmentCreated(result.appointment);
-    setReason("");
-    setNotes("");
-    setIsFirstVisit(false);
-    onClose();
+      onAppointmentCreated(result.appointment);
+      setReason("");
+      setNotes("");
+      setIsFirstVisit(false);
+      onClose();
+  
+    }, "Agendando la cita…");
   };
 
   return (

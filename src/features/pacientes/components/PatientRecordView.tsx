@@ -33,6 +33,7 @@ import {
 import { useSession } from "@/features/auth/context";
 import { getStudyStatusTone, TONE_TO_BADGE } from "@/lib/theme";
 import { cn } from "@/lib/utils";
+import { useSessionTransition } from "@/components/layout/SessionTransition";
 
 export interface PatientRecordViewProps {
   patient: Patient;
@@ -84,6 +85,7 @@ export const PatientRecordView: React.FC<PatientRecordViewProps> = ({
   onRefresh,
 }) => {
   const { toast } = useToast();
+  const { runAction } = useSessionTransition();
   const { user } = useSession();
   const [isDocModalOpen, setIsDocModalOpen] = useState(false);
   const [isSavingDoc, setIsSavingDoc] = useState(false);
@@ -97,43 +99,49 @@ export const PatientRecordView: React.FC<PatientRecordViewProps> = ({
   const age = calculateAge(patient.birthDate);
 
   const handleStatusChange = async (status: PatientStatus) => {
-    await patientService.updatePatientStatus(patient.id, status);
-    onRefresh();
-    toast({
-      tone: "info",
-      title: `Estado actualizado: ${status}`,
-      description: `${patient.firstName} ${patient.lastName} · ${patient.recordNumber}`,
-    });
+    return runAction(async () => {
+      await patientService.updatePatientStatus(patient.id, status);
+      onRefresh();
+      toast({
+        tone: "info",
+        title: `Estado actualizado: ${status}`,
+        description: `${patient.firstName} ${patient.lastName} · ${patient.recordNumber}`,
+      });
+
+    }, "Actualizando el estado…");
   };
 
   const handleAddDocument = async (event: React.FormEvent) => {
-    event.preventDefault();
-    if (!doc.title.trim()) return;
+    return runAction(async () => {
+      event.preventDefault();
+      if (!doc.title.trim()) return;
 
-    setIsSavingDoc(true);
-    const created = await patientService.addPatientDocument(patient.id, {
-      title: doc.title.trim(),
-      type: doc.type,
-      fileName:
-        doc.fileName.trim() ||
-        `${doc.title.toLowerCase().replace(/\s+/g, "_")}.pdf`,
-      fileSize: "1.4 MB",
-      uploadedBy: user?.name ?? "Personal clínico autorizado",
-      notes: doc.notes.trim() || undefined,
-    });
-    setIsSavingDoc(false);
+      setIsSavingDoc(true);
+      const created = await patientService.addPatientDocument(patient.id, {
+        title: doc.title.trim(),
+        type: doc.type,
+        fileName:
+          doc.fileName.trim() ||
+          `${doc.title.toLowerCase().replace(/\s+/g, "_")}.pdf`,
+        fileSize: "1.4 MB",
+        uploadedBy: user?.name ?? "Personal clínico autorizado",
+        notes: doc.notes.trim() || undefined,
+      });
+      setIsSavingDoc(false);
 
-    if (!created) return;
+      if (!created) return;
 
-    onRefresh();
-    setDoc({ title: "", type: "Consentimiento", fileName: "", notes: "" });
-    setIsDocModalOpen(false);
+      onRefresh();
+      setDoc({ title: "", type: "Consentimiento", fileName: "", notes: "" });
+      setIsDocModalOpen(false);
 
-    toast({
-      tone: "success",
-      title: "Documento indexado al expediente",
-      description: created.title,
-    });
+      toast({
+        tone: "success",
+        title: "Documento indexado al expediente",
+        description: created.title,
+      });
+
+    }, "Adjuntando el documento…");
   };
 
   return (

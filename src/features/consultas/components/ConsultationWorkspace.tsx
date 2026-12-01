@@ -39,6 +39,7 @@ import { SectionHeading, StatusChip } from "@/components/clinical";
 import { getVitalTone, TONE_SURFACE, VITAL_RANGES } from "@/lib/theme";
 import { getToday } from "@/lib/clinicalDate";
 import { useDebouncedValue } from "@/lib/hooks";
+import { useSessionTransition } from "@/components/layout/SessionTransition";
 
 export interface ConsultationWorkspaceProps {
   initialConsultation: ClinicalConsultation;
@@ -72,6 +73,7 @@ export const ConsultationWorkspace: React.FC<ConsultationWorkspaceProps> = ({
 }) => {
   const router = useRouter();
   const { toast } = useToast();
+  const { runAction } = useSessionTransition();
 
   const [consultation] = useState(initialConsultation);
   const [vitals, setVitals] = useState<VitalSigns>(initialConsultation.vitalSigns);
@@ -224,48 +226,54 @@ export const ConsultationWorkspace: React.FC<ConsultationWorkspaceProps> = ({
   };
 
   const handleSaveDraft = async () => {
-    setIsSaving(true);
-    await consultationService.saveConsultation(buildPayload("Borrador"));
-    setSavedSignature(draftSignature);
-    setIsSaving(false);
-    setSavedAt(
-      new Date().toLocaleTimeString("es-MX", {
-        hour: "2-digit",
-        minute: "2-digit",
-      })
-    );
-    toast({
-      tone: "success",
-      title: "Borrador guardado",
-      description: "Puede retomar esta consulta sin perder lo capturado.",
-    });
+    return runAction(async () => {
+      setIsSaving(true);
+      await consultationService.saveConsultation(buildPayload("Borrador"));
+      setSavedSignature(draftSignature);
+      setIsSaving(false);
+      setSavedAt(
+        new Date().toLocaleTimeString("es-MX", {
+          hour: "2-digit",
+          minute: "2-digit",
+        })
+      );
+      toast({
+        tone: "success",
+        title: "Borrador guardado",
+        description: "Puede retomar esta consulta sin perder lo capturado.",
+      });
+  
+    }, "Guardando el borrador…");
   };
 
   const handleFinalize = async () => {
-    setIsClosing(true);
-    const payload = buildPayload("Finalizada");
-    await consultationService.saveConsultation(payload);
-    await consultationService.finalizeConsultation(payload.id);
-    await patientService.updatePatientStatus(patient.id, "Atendido");
-    await patientService.addPatientVisit(patient.id, {
-      id: `visit-${Date.now()}`,
-      date: getToday(),
-      specialty: payload.specialty,
-      doctorName: payload.doctorName,
-      reason: payload.reasonForVisit || "Consulta médica",
-      diagnosis:
-        payload.diagnoses[0]?.description ?? "Consulta concluida sin diagnóstico",
-      status: "Completada",
-    });
-    setIsClosing(false);
-    setShowCloseDialog(false);
+    return runAction(async () => {
+      setIsClosing(true);
+      const payload = buildPayload("Finalizada");
+      await consultationService.saveConsultation(payload);
+      await consultationService.finalizeConsultation(payload.id);
+      await patientService.updatePatientStatus(patient.id, "Atendido");
+      await patientService.addPatientVisit(patient.id, {
+        id: `visit-${Date.now()}`,
+        date: getToday(),
+        specialty: payload.specialty,
+        doctorName: payload.doctorName,
+        reason: payload.reasonForVisit || "Consulta médica",
+        diagnosis:
+          payload.diagnoses[0]?.description ?? "Consulta concluida sin diagnóstico",
+        status: "Completada",
+      });
+      setIsClosing(false);
+      setShowCloseDialog(false);
 
-    toast({
-      tone: "success",
-      title: "Consulta cerrada y firmada",
-      description: `${patient.firstName} ${patient.lastName} · incorporada al expediente`,
-    });
-    router.push("/consultas");
+      toast({
+        tone: "success",
+        title: "Consulta cerrada y firmada",
+        description: `${patient.firstName} ${patient.lastName} · incorporada al expediente`,
+      });
+      router.push("/consultas");
+  
+    }, "Cerrando la consulta…");
   };
 
   return (

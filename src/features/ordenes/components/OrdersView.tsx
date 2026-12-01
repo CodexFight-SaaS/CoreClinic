@@ -25,6 +25,7 @@ import { useAsyncData, useDebouncedValue } from "@/lib/hooks";
 import { formatDate } from "@/lib/utils";
 import { getPriorityTone, TONE_RAIL, TONE_SURFACE } from "@/lib/theme";
 import { cn } from "@/lib/utils";
+import { useSessionTransition } from "@/components/layout/SessionTransition";
 
 const TYPE_ICON: Record<OrderType, React.ElementType> = {
   Estudio: FlaskConical,
@@ -42,6 +43,7 @@ const NEXT_STATUS: Partial<Record<OrderStatus, { to: OrderStatus; label: string 
 export const OrdersView: React.FC = () => {
   const { user } = useSession();
   const { toast } = useToast();
+  const { runAction } = useSessionTransition();
 
   const [search, setSearch] = useState("");
   const debouncedSearch = useDebouncedValue(search, 220);
@@ -73,23 +75,26 @@ export const OrdersView: React.FC = () => {
   }, [allOrders]);
 
   const handleAdvance = async (order: ClinicalOrder) => {
-    const next = NEXT_STATUS[order.status];
-    if (!next) return;
+    return runAction(async () => {
+      const next = NEXT_STATUS[order.status];
+      if (!next) return;
 
-    setBusyId(order.id);
-    await ordersService.updateOrderStatus(
-      order.id,
-      next.to,
-      user?.name ?? "Equipo clínico"
-    );
-    setBusyId(null);
-    reload();
+      setBusyId(order.id);
+      await ordersService.updateOrderStatus(
+        order.id,
+        next.to,
+        user?.name ?? "Equipo clínico"
+      );
+      setBusyId(null);
+      reload();
 
-    toast({
-      tone: "success",
-      title: `Orden ${order.folio} · ${next.to}`,
-      description: order.title,
-    });
+      toast({
+        tone: "success",
+        title: `Orden ${order.folio} · ${next.to}`,
+        description: order.title,
+      });
+
+    }, "Actualizando la orden…");
   };
 
   return (

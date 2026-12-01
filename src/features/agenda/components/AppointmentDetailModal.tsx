@@ -29,6 +29,7 @@ import { Textarea } from "@/components/ui/Textarea";
 import { Appointment, AppointmentStatus } from "../types";
 import { appointmentService } from "../services/appointmentService";
 import { authService } from "@/features/auth/services/authService";
+import { useSessionTransition } from "@/components/layout/SessionTransition";
 
 export interface AppointmentDetailModalProps {
   isOpen: boolean;
@@ -49,6 +50,7 @@ const AppointmentDetailContent: React.FC<AppointmentDetailContentProps> = ({
   onAppointmentUpdated,
 }) => {
   const { toast } = useToast();
+  const { runAction } = useSessionTransition();
   const [activeTab, setActiveTab] = useState<"detail" | "reschedule" | "history">("detail");
   const [isCancelling, setIsCancelling] = useState(false);
   const [cancelReason, setCancelReason] = useState("");
@@ -95,111 +97,123 @@ const AppointmentDetailContent: React.FC<AppointmentDetailContentProps> = ({
      nada decía si había quedado registrado. Ahora bloquea mientras escribe y
      avisa del resultado. */
   const handleStatusChange = async (newStatus: AppointmentStatus) => {
-    const previousStatus = appointment.status;
-    setIsChangingStatus(true);
+    return runAction(async () => {
+      const previousStatus = appointment.status;
+      setIsChangingStatus(true);
 
-    try {
-      const success = await appointmentService.updateStatus(
-        appointment.id,
-        newStatus,
-        responsibleName,
-        `Cambio manual de estado a "${newStatus}".`
-      );
+      try {
+        const success = await appointmentService.updateStatus(
+          appointment.id,
+          newStatus,
+          responsibleName,
+          `Cambio manual de estado a "${newStatus}".`
+        );
 
-      if (!success) {
+        if (!success) {
+          toast({
+            tone: "error",
+            title: "No se pudo cambiar el estado",
+            description: `La cita sigue en "${previousStatus}".`,
+          });
+          return;
+        }
+
+        const refreshed = await appointmentService.getAppointmentById(
+          appointment.id
+        );
+        if (refreshed) onAppointmentUpdated(refreshed);
+
         toast({
-          tone: "error",
-          title: "No se pudo cambiar el estado",
-          description: `La cita sigue en "${previousStatus}".`,
+          tone: "success",
+          title: `Cita en "${newStatus}"`,
+          description: `${appointment.patientName} · ${appointment.startTime} hrs`,
         });
-        return;
+      } finally {
+        setIsChangingStatus(false);
       }
 
-      const refreshed = await appointmentService.getAppointmentById(
-        appointment.id
-      );
-      if (refreshed) onAppointmentUpdated(refreshed);
-
-      toast({
-        tone: "success",
-        title: `Cita en "${newStatus}"`,
-        description: `${appointment.patientName} · ${appointment.startTime} hrs`,
-      });
-    } finally {
-      setIsChangingStatus(false);
-    }
+    }, "Actualizando el estado…");
   };
 
   const handleSaveNotes = async () => {
-    setIsSubmitting(true);
-    const result = await appointmentService.updateAppointmentDetails(
-      appointment.id,
-      { notes: notes.trim() },
-      responsibleName
-    );
-    setIsSubmitting(false);
-    if (result.success && result.appointment) {
-      onAppointmentUpdated(result.appointment);
-      setNotesSaved(true);
-      setTimeout(() => setNotesSaved(false), 3000);
-    }
+    return runAction(async () => {
+      setIsSubmitting(true);
+      const result = await appointmentService.updateAppointmentDetails(
+        appointment.id,
+        { notes: notes.trim() },
+        responsibleName
+      );
+      setIsSubmitting(false);
+      if (result.success && result.appointment) {
+        onAppointmentUpdated(result.appointment);
+        setNotesSaved(true);
+        setTimeout(() => setNotesSaved(false), 3000);
+      }
+
+    }, "Guardando las notas…");
   };
 
   const handleReschedule = async (e: React.FormEvent) => {
-    e.preventDefault();
-    setRescheduleError(null);
+    return runAction(async () => {
+      e.preventDefault();
+      setRescheduleError(null);
 
-    if (!rescheduleDate || !rescheduleTime) {
-      setRescheduleError("Debe seleccionar una fecha y hora válidas.");
-      return;
-    }
+      if (!rescheduleDate || !rescheduleTime) {
+        setRescheduleError("Debe seleccionar una fecha y hora válidas.");
+        return;
+      }
 
-    setIsSubmitting(true);
-    const result = await appointmentService.rescheduleAppointment(
-      appointment.id,
-      rescheduleDate,
-      rescheduleTime,
-      Number(rescheduleDuration),
-      responsibleName,
-      rescheduleReason.trim() || undefined
-    );
-    setIsSubmitting(false);
+      setIsSubmitting(true);
+      const result = await appointmentService.rescheduleAppointment(
+        appointment.id,
+        rescheduleDate,
+        rescheduleTime,
+        Number(rescheduleDuration),
+        responsibleName,
+        rescheduleReason.trim() || undefined
+      );
+      setIsSubmitting(false);
 
-    if (!result.success) {
-      setRescheduleError(result.error || "Existe un conflicto de horario.");
-      return;
-    }
+      if (!result.success) {
+        setRescheduleError(result.error || "Existe un conflicto de horario.");
+        return;
+      }
 
-    if (result.appointment) {
-      onAppointmentUpdated(result.appointment);
-      setActiveTab("detail");
-    }
+      if (result.appointment) {
+        onAppointmentUpdated(result.appointment);
+        setActiveTab("detail");
+      }
+
+    }, "Reprogramando la cita…");
   };
 
   const handleCancelAppointment = async () => {
-    if (!cancelReason.trim()) {
-      setCancelError("Es obligatorio ingresar la justificación de la cancelación.");
-      return;
-    }
+    return runAction(async () => {
+      if (!cancelReason.trim()) {
+        setCancelError("Es obligatorio ingresar la justificación de la cancelación.");
+        return;
+      }
 
-    setIsSubmitting(true);
-    const result = await appointmentService.cancelAppointment(
-      appointment.id,
-      cancelReason.trim(),
-      responsibleName
-    );
-    setIsSubmitting(false);
+      setIsSubmitting(true);
+      const result = await appointmentService.cancelAppointment(
+        appointment.id,
+        cancelReason.trim(),
+        responsibleName
+      );
+      setIsSubmitting(false);
 
-    if (!result.success) {
-      setCancelError(result.error || "No se pudo cancelar la cita.");
-      return;
-    }
+      if (!result.success) {
+        setCancelError(result.error || "No se pudo cancelar la cita.");
+        return;
+      }
 
-    if (result.appointment) {
-      onAppointmentUpdated(result.appointment);
-      setIsCancelling(false);
-      setActiveTab("detail");
-    }
+      if (result.appointment) {
+        onAppointmentUpdated(result.appointment);
+        setIsCancelling(false);
+        setActiveTab("detail");
+      }
+
+    }, "Cancelando la cita…");
   };
 
   return (

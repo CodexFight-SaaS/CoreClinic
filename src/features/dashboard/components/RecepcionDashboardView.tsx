@@ -34,12 +34,14 @@ import { useSession } from "@/features/auth/context";
 import { useAsyncData, useDebouncedValue } from "@/lib/hooks";
 import { getToday } from "@/lib/clinicalDate";
 import { pluralize } from "@/lib/utils";
+import { useSessionTransition } from "@/components/layout/SessionTransition";
 
 const ARRIVED_STATUSES = ["En espera", "En consulta", "Completada"];
 
 export const RecepcionDashboardView: React.FC = () => {
   const { user } = useSession();
   const { toast } = useToast();
+  const { runAction } = useSessionTransition();
   const today = getToday();
 
   const [searchTerm, setSearchTerm] = useState("");
@@ -87,40 +89,46 @@ export const RecepcionDashboardView: React.FC = () => {
   }, [debouncedSearch, patients]);
 
   const handleRegisterArrival = async (appointment: Appointment) => {
-    setBusyId(appointment.id);
-    await appointmentService.updateStatus(
-      appointment.id,
-      "En espera",
-      responsible,
-      "Registro de llegada presencial en mostrador."
-    );
-    await patientService.updatePatientStatus(appointment.patientId, "En espera");
-    setBusyId(null);
-    reload();
+    return runAction(async () => {
+      setBusyId(appointment.id);
+      await appointmentService.updateStatus(
+        appointment.id,
+        "En espera",
+        responsible,
+        "Registro de llegada presencial en mostrador."
+      );
+      await patientService.updatePatientStatus(appointment.patientId, "En espera");
+      setBusyId(null);
+      reload();
 
-    toast({
-      tone: "success",
-      title: `${appointment.patientName} pasó a sala de espera`,
-      description: `Cita de las ${appointment.startTime} hrs · ${appointment.office}`,
-    });
+      toast({
+        tone: "success",
+        title: `${appointment.patientName} pasó a sala de espera`,
+        description: `Cita de las ${appointment.startTime} hrs · ${appointment.office}`,
+      });
+
+    }, "Registrando la llegada…");
   };
 
   const handleConfirm = async (appointment: Appointment) => {
-    setBusyId(appointment.id);
-    await appointmentService.updateStatus(
-      appointment.id,
-      "Confirmada",
-      responsible,
-      "Confirmación de cita por llamada o mensaje."
-    );
-    setBusyId(null);
-    reload();
+    return runAction(async () => {
+      setBusyId(appointment.id);
+      await appointmentService.updateStatus(
+        appointment.id,
+        "Confirmada",
+        responsible,
+        "Confirmación de cita por llamada o mensaje."
+      );
+      setBusyId(null);
+      reload();
 
-    toast({
-      tone: "success",
-      title: "Cita confirmada",
-      description: `${appointment.patientName} · ${appointment.startTime} hrs`,
-    });
+      toast({
+        tone: "success",
+        title: "Cita confirmada",
+        description: `${appointment.patientName} · ${appointment.startTime} hrs`,
+      });
+
+    }, "Confirmando la cita…");
   };
 
   return (
@@ -433,15 +441,17 @@ export const RecepcionDashboardView: React.FC = () => {
       <PatientFormModal
         isOpen={isPatientModalOpen}
         onClose={() => setIsPatientModalOpen(false)}
-        onSubmit={async (formData) => {
-          const created = await patientService.createPatient(formData);
-          reload();
-          toast({
-            tone: "success",
-            title: "Expediente creado",
-            description: `${created.firstName} ${created.lastName} · ${created.recordNumber}`,
-          });
-        }}
+        onSubmit={(formData) =>
+          runAction(async () => {
+            const created = await patientService.createPatient(formData);
+            reload();
+            toast({
+              tone: "success",
+              title: "Expediente creado",
+              description: `${created.firstName} ${created.lastName} · ${created.recordNumber}`,
+            });
+          }, "Creando el expediente…")
+        }
       />
 
       <AppointmentModal

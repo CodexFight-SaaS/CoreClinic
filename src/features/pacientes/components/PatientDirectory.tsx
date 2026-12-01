@@ -33,6 +33,7 @@ import {
 } from "@/components/ui/Table";
 import { PatientFormModal } from "./PatientFormModal";
 import { useAsyncData, useDebouncedValue } from "@/lib/hooks";
+import { useSessionTransition } from "@/components/layout/SessionTransition";
 
 const SERVICE_OPTIONS = [
   { value: "todos", label: "Todos los servicios" },
@@ -55,6 +56,7 @@ const STATUS_OPTIONS = [
 
 export const PatientDirectory: React.FC = () => {
   const { toast } = useToast();
+  const { runAction } = useSessionTransition();
 
   const [searchTerm, setSearchTerm] = useState("");
   const debouncedSearch = useDebouncedValue(searchTerm, 220);
@@ -386,15 +388,17 @@ export const PatientDirectory: React.FC = () => {
       <PatientFormModal
         isOpen={isFormOpen}
         onClose={() => setIsFormOpen(false)}
-        onSubmit={async (formData) => {
-          const created = await patientService.createPatient(formData);
-          reload();
-          toast({
-            tone: "success",
-            title: "Expediente creado",
-            description: `${created.firstName} ${created.lastName} · ${created.recordNumber}`,
-          });
-        }}
+        onSubmit={(formData) =>
+          runAction(async () => {
+            const created = await patientService.createPatient(formData);
+            reload();
+            toast({
+              tone: "success",
+              title: "Expediente creado",
+              description: `${created.firstName} ${created.lastName} · ${created.recordNumber}`,
+            });
+          }, "Creando el expediente…")
+        }
       />
     </div>
   );

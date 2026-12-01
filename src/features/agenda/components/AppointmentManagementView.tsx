@@ -48,6 +48,7 @@ import {
   getWeekStart,
 } from "@/lib/clinicalDate";
 import { pluralize } from "@/lib/utils";
+import { useSessionTransition } from "@/components/layout/SessionTransition";
 
 const ROLE_LABEL: Record<string, string> = {
   medico: "Médico",
@@ -58,6 +59,7 @@ const ROLE_LABEL: Record<string, string> = {
 export const AppointmentManagementView: React.FC = () => {
   const { user } = useSession();
   const { toast } = useToast();
+  const { runAction } = useSessionTransition();
 
   const [search, setSearch] = useState("");
   const debouncedSearch = useDebouncedValue(search, 220);
@@ -140,22 +142,25 @@ export const AppointmentManagementView: React.FC = () => {
   ]);
 
   const handleRegisterArrival = async (appointment: Appointment) => {
-    setBusyId(appointment.id);
-    await appointmentService.updateStatus(
-      appointment.id,
-      "En espera",
-      responsible,
-      "Registro de llegada en mostrador de recepción."
-    );
-    await patientService.updatePatientStatus(appointment.patientId, "En espera");
-    setBusyId(null);
-    reload();
+    return runAction(async () => {
+      setBusyId(appointment.id);
+      await appointmentService.updateStatus(
+        appointment.id,
+        "En espera",
+        responsible,
+        "Registro de llegada en mostrador de recepción."
+      );
+      await patientService.updatePatientStatus(appointment.patientId, "En espera");
+      setBusyId(null);
+      reload();
 
-    toast({
-      tone: "success",
-      title: `Llegada registrada · ${appointment.patientName}`,
-      description: `Pasa a sala de espera para ${appointment.office}.`,
-    });
+      toast({
+        tone: "success",
+        title: `Llegada registrada · ${appointment.patientName}`,
+        description: `Pasa a sala de espera para ${appointment.office}.`,
+      });
+
+    }, "Registrando la llegada…");
   };
 
   const hasFilters =

@@ -18,6 +18,15 @@ interface SessionTransitionValue {
   begin: (state: Partial<SessionTransitionState> & { direction: SessionDirection }) => void;
   /** Lo baja a mano; normalmente no hace falta. */
   end: () => void;
+  /**
+   * Envuelve una acción de pantalla —registrar una llegada, guardar una
+   * nota, confirmar una cita— mostrando el loader mientras dura.
+   *
+   * Devuelve lo que devuelva la acción y propaga su error: quien la llama
+   * sigue decidiendo qué hacer con el resultado. El telón baja siempre,
+   * también si la acción falla.
+   */
+  runAction: <T>(accion: () => Promise<T>, mensaje?: string) => Promise<T>;
   isActive: boolean;
 }
 
@@ -28,6 +37,16 @@ const DEFAULT_MESSAGE: Record<SessionDirection, string> = {
   in: "Abriendo su espacio de trabajo…",
   out: "Cerrando la sesión…",
 };
+
+/** Mensaje por defecto de una acción de pantalla. */
+const ACTION_MESSAGE = "Guardando…";
+
+/**
+ * Suelo de una acción. El más corto de los tres: la escritura es local y
+ * termina en milisegundos, así que esto sólo evita que el loader aparezca y
+ * desaparezca en el mismo fotograma, que se vería como un parpadeo.
+ */
+const ACTION_MS = 320;
 
 /** Mensaje de una navegación corriente, sin cambio de sesión detrás. */
 const NAVIGATION_MESSAGE = "Cargando…";
@@ -149,6 +168,35 @@ export function SessionTransitionProvider({
     [clearTimer]
   );
 
+  /**
+   * El telón de una acción no espera a ninguna ruta: se levanta, corre la
+   * acción y baja al terminar, respetando su suelo. Por eso cierra con su
+   * propio temporizador en lugar de delegar en el efecto de navegación.
+   */
+  const runAction = React.useCallback<SessionTransitionValue["runAction"]>(
+    async (accion, mensaje) => {
+      clearTimer();
+      const abierto = Date.now();
+      openedAt.current = abierto;
+      startPath.current = currentPath.current;
+      navegando.current = false;
+      telonPuesto.current = true;
+      setState({ direction: "in", message: mensaje ?? ACTION_MESSAGE });
+
+      try {
+        return await accion();
+      } finally {
+        const restante = Math.max(0, ACTION_MS - (Date.now() - abierto));
+        /* Si entretanto una navegación o un cambio de sesión tomó el telón,
+           no se le quita de debajo: ese flujo tiene su propio cierre. */
+        timer.current = setTimeout(() => {
+          if (openedAt.current === abierto) end();
+        }, restante);
+      }
+    },
+    [clearTimer, end]
+  );
+
   /* El telón baja cuando la ruta ya cambió y se cumplió el mínimo visible. */
   React.useEffect(() => {
     if (!state) return;
@@ -183,8 +231,8 @@ export function SessionTransitionProvider({
   React.useEffect(() => clearTimer, [clearTimer]);
 
   const value = React.useMemo<SessionTransitionValue>(
-    () => ({ begin, end, isActive: state !== null }),
-    [begin, end, state]
+    () => ({ begin, end, runAction, isActive: state !== null }),
+    [begin, end, runAction, state]
   );
 
   return (

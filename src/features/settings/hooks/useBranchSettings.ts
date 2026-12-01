@@ -6,6 +6,7 @@ import { useSession } from "@/features/auth/context";
 import { authService } from "@/features/auth/services/authService";
 import type { InitialConfigData } from "@/features/auth/types";
 import { readValue, removeValue, writeValue, STORAGE_KEYS } from "@/lib/storage";
+import { useSessionTransition } from "@/components/layout/SessionTransition";
 import { BRANCH_SETTINGS_STEPS } from "../constants";
 import type {
   BranchDraft,
@@ -88,6 +89,7 @@ export function useBranchSettings({
 }: UseBranchSettingsOptions = {}) {
   const { user } = useSession();
   const { toast } = useToast();
+  const { runAction } = useSessionTransition();
   const institutionId = user?.institutionId ?? "inst-001";
 
   const [savedConfig] = useState<InitialConfigData | null>(() => {
@@ -266,7 +268,10 @@ export function useBranchSettings({
     setIsActivating(true);
 
     try {
-      await authService.saveInitialConfig(institutionId, buildConfig());
+      await runAction(
+        () => authService.saveInitialConfig(institutionId, buildConfig()),
+        "Activando el espacio clínico…"
+      );
       removeValue(STORAGE_KEYS.branchDraft);
 
       toast({
@@ -286,7 +291,15 @@ export function useBranchSettings({
     } finally {
       setIsActivating(false);
     }
-  }, [branch.name, buildConfig, institutionId, offices.length, services.length, toast]);
+  }, [
+    branch.name,
+    buildConfig,
+    institutionId,
+    offices.length,
+    runAction,
+    services.length,
+    toast,
+  ]);
 
   const summary = useMemo(
     () => ({
