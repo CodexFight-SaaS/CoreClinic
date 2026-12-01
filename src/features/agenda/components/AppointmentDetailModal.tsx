@@ -24,6 +24,7 @@ import { Button } from "@/components/ui/Button";
 import { Badge } from "@/components/ui/Badge";
 import { Input } from "@/components/ui/Input";
 import { Select } from "@/components/ui/Select";
+import { useToast } from "@/components/ui/Toast";
 import { Textarea } from "@/components/ui/Textarea";
 import { Appointment, AppointmentStatus } from "../types";
 import { appointmentService } from "../services/appointmentService";
@@ -47,6 +48,7 @@ const AppointmentDetailContent: React.FC<AppointmentDetailContentProps> = ({
   onClose,
   onAppointmentUpdated,
 }) => {
+  const { toast } = useToast();
   const [activeTab, setActiveTab] = useState<"detail" | "reschedule" | "history">("detail");
   const [isCancelling, setIsCancelling] = useState(false);
   const [cancelReason, setCancelReason] = useState("");
@@ -59,6 +61,7 @@ const AppointmentDetailContent: React.FC<AppointmentDetailContentProps> = ({
   const [rescheduleReason, setRescheduleReason] = useState("");
   const [rescheduleError, setRescheduleError] = useState<string | null>(null);
   const [isSubmitting, setIsSubmitting] = useState(false);
+  const [isChangingStatus, setIsChangingStatus] = useState(false);
 
   // Editable notes state
   const [notes, setNotes] = useState(appointment.notes || "");
@@ -88,16 +91,42 @@ const AppointmentDetailContent: React.FC<AppointmentDetailContentProps> = ({
     }
   };
 
+  /* El cambio de estado se confirmaba en silencio: el control volvía solo y
+     nada decía si había quedado registrado. Ahora bloquea mientras escribe y
+     avisa del resultado. */
   const handleStatusChange = async (newStatus: AppointmentStatus) => {
-    const success = await appointmentService.updateStatus(
-      appointment.id,
-      newStatus,
-      responsibleName,
-      `Cambio manual de estado a "${newStatus}".`
-    );
-    if (success) {
-      const refreshed = await appointmentService.getAppointmentById(appointment.id);
+    const previousStatus = appointment.status;
+    setIsChangingStatus(true);
+
+    try {
+      const success = await appointmentService.updateStatus(
+        appointment.id,
+        newStatus,
+        responsibleName,
+        `Cambio manual de estado a "${newStatus}".`
+      );
+
+      if (!success) {
+        toast({
+          tone: "error",
+          title: "No se pudo cambiar el estado",
+          description: `La cita sigue en "${previousStatus}".`,
+        });
+        return;
+      }
+
+      const refreshed = await appointmentService.getAppointmentById(
+        appointment.id
+      );
       if (refreshed) onAppointmentUpdated(refreshed);
+
+      toast({
+        tone: "success",
+        title: `Cita en "${newStatus}"`,
+        description: `${appointment.patientName} · ${appointment.startTime} hrs`,
+      });
+    } finally {
+      setIsChangingStatus(false);
     }
   };
 
@@ -379,6 +408,7 @@ const AppointmentDetailContent: React.FC<AppointmentDetailContentProps> = ({
                     { value: "En consulta", label: "En consulta" },
                     { value: "Completada", label: "Completada" },
                   ]}
+                  disabled={isChangingStatus}
                   containerClassName="w-44"
                   className="h-9 text-xs font-medium"
                 />

@@ -76,3 +76,35 @@ export function pluralize(
 ): string {
   return count === 1 ? singular : plural;
 }
+
+/**
+ * Tratamientos que preceden al nombre en el catálogo clínico. Sin esto,
+ * «Dra. Sofía Alarcón» saluda como «Dra.» al partir por el primer espacio.
+ */
+const HONORIFICS = new Set([
+  "dr",
+  "dra",
+  "lic",
+  "mtro",
+  "mtra",
+  "ing",
+  "enf",
+  "tec",
+  "qfb",
+]);
+
+/** Nombre de pila para saludos, ignorando el tratamiento si lo lleva. */
+export function getFirstName(fullName: string): string {
+  const parts = fullName.trim().split(/\s+/).filter(Boolean);
+  if (parts.length === 0) return "";
+
+  const normalize = (part: string) =>
+    part
+      .replace(/\.$/, "")
+      .toLowerCase()
+      .normalize("NFD")
+      .replace(/[̀-ͯ]/g, "");
+
+  const first = parts.find((part) => !HONORIFICS.has(normalize(part)));
+  return first ?? parts[parts.length - 1];
+}

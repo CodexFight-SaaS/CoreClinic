@@ -17,7 +17,13 @@ import {
   ClinicSubmit,
 } from "@/components/heroui/ClinicControls";
 import { useToast } from "@/components/ui/Toast";
-import { cn } from "@/lib/utils";
+import { useSessionTransition } from "@/components/layout/SessionTransition";
+import {
+  collectEmptyFields,
+  emptyFieldsTitle,
+  formatFieldList,
+} from "@/lib/validation";
+import { cn, getFirstName } from "@/lib/utils";
 import type { UserRole } from "@/features/auth/types";
 
 const ROLE_META: Record<
@@ -46,6 +52,7 @@ const DEMO_PASSWORD = "demo2026";
 export default function LoginPage() {
   const router = useRouter();
   const { toast } = useToast();
+  const { begin: beginTransition } = useSessionTransition();
 
   const demoUsers = useMemo(() => authService.getDemoUsers(), []);
   const [email, setEmail] = useState(
@@ -55,26 +62,61 @@ export default function LoginPage() {
   const [showPassword, setShowPassword] = useState(false);
   const [rememberMe, setRememberMe] = useState(true);
   const [error, setError] = useState<string | null>(null);
+  const [fieldErrors, setFieldErrors] = useState<{
+    email?: string;
+    password?: string;
+  }>({});
   const [isLoading, setIsLoading] = useState(false);
 
   const handleSubmit = async (event: React.FormEvent) => {
     event.preventDefault();
     setError(null);
+
+    /* Campos vacíos: error junto a cada control y un solo aviso que nombre lo
+       que falta. No se llama al servicio con un formulario incompleto. */
+    const { errors, missing, isValid } = collectEmptyFields({
+      email: { value: email, label: "Correo institucional" },
+      password: { value: password, label: "Contraseña" },
+    });
+
+    setFieldErrors(errors);
+
+    if (!isValid) {
+      toast({
+        tone: "warning",
+        title: emptyFieldsTitle(missing.length),
+        description: formatFieldList(missing),
+      });
+      return;
+    }
+
     setIsLoading(true);
 
     try {
       const result = await authService.login(email, password, rememberMe);
 
       if (!result.success || !result.user) {
+        /* La credencial rechazada se queda junto al formulario: ahí persiste
+           mientras el usuario corrige, cosa que un toast no hace. */
         setError(result.error ?? "No fue posible validar las credenciales.");
         setIsLoading(false);
         return;
       }
 
+      const firstName = getFirstName(result.user.name);
+
+      beginTransition({
+        direction: "in",
+        message: `Abriendo el espacio de ${firstName}…`,
+      });
+
       toast({
         tone: "success",
-        title: `Bienvenida de vuelta, ${result.user.name.split(" ")[0]}`,
+        title: `Bienvenida de vuelta, ${firstName}`,
         description: `${result.user.roleLabel} · ${result.user.branchName}`,
+        // Arranca detrás del telón; con la duración por defecto apenas se
+        // vería al levantarse.
+        duration: 7000,
       });
 
       router.push(getHomeRouteForRole(result.user.role));
@@ -118,6 +160,7 @@ export default function LoginPage() {
                   setEmail(user.email);
                   setPassword(DEMO_PASSWORD);
                   setError(null);
+                  setFieldErrors({});
                 }}
                 className={cn(
                   "group cursor-pointer rounded-field border p-2.5 text-left",
@@ -159,7 +202,13 @@ export default function LoginPage() {
           type="email"
           autoComplete="username"
           value={email}
-          onChange={setEmail}
+          onChange={(value) => {
+            setEmail(value);
+            if (fieldErrors.email) {
+              setFieldErrors((current) => ({ ...current, email: undefined }));
+            }
+          }}
+          error={fieldErrors.email}
           placeholder="nombre@hospital.com"
           required
         />
@@ -170,7 +219,13 @@ export default function LoginPage() {
           type={showPassword ? "text" : "password"}
           autoComplete="current-password"
           value={password}
-          onChange={setPassword}
+          onChange={(value) => {
+            setPassword(value);
+            if (fieldErrors.password) {
+              setFieldErrors((current) => ({ ...current, password: undefined }));
+            }
+          }}
+          error={fieldErrors.password}
           placeholder="••••••••"
           required
         />

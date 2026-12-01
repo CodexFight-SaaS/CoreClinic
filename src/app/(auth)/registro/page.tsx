@@ -15,6 +15,7 @@ import {
 import { Card } from "@/components/ui/Card";
 import { PulseLine } from "@/components/ui/PulseLine";
 import { useToast } from "@/components/ui/Toast";
+import { formatFieldList } from "@/lib/validation";
 
 const EMPTY = {
   hospitalName: "",
@@ -23,6 +24,16 @@ const EMPTY = {
   phone: "",
   password: "",
   confirmPassword: "",
+};
+
+/** Etiquetas visibles de cada campo, para nombrar en el aviso lo que falla. */
+const FIELD_LABELS: Record<string, string> = {
+  hospitalName: "Nombre de la institución",
+  responsibleName: "Responsable",
+  phone: "Teléfono institucional",
+  responsibleEmail: "Correo del responsable",
+  password: "Contraseña de administrador",
+  confirmPassword: "Confirmar contraseña",
 };
 
 export default function RegistroInstitucionalPage() {
@@ -68,12 +79,28 @@ export default function RegistroInstitucionalPage() {
 
     if (Object.keys(nextErrors).length > 0) {
       setErrors(nextErrors);
+      /* Un solo aviso que nombre los campos: el detalle de cada error ya está
+         junto a su control. El formulario es largo y la mitad puede quedar
+         fuera de la pantalla al enviar. */
+      toast({
+        tone: "warning",
+        title: "Revise el formulario",
+        description: formatFieldList(
+          Object.keys(nextErrors).map((key) => FIELD_LABELS[key] ?? key)
+        ),
+      });
       return;
     }
     if (!acceptTerms) {
       setFormError(
         "Debe aceptar los términos de uso y el tratamiento de datos clínicos."
       );
+      toast({
+        tone: "warning",
+        title: "Falta aceptar los términos",
+        description:
+          "Es necesario para registrar la institución y tratar datos clínicos.",
+      });
       return;
     }
 

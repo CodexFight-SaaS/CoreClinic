@@ -9,6 +9,7 @@ import {
   PulseLine,
 } from "@/components/ui/PulseLine";
 import { ThemeToggle } from "@/components/layout/Theme";
+import { AtmosphericField, ClinicMarquee } from "@/components/motion";
 import { AboutModal } from "@/components/layout/AboutModal";
 
 /** Capacidades reales del producto; no cifras inventadas ni testimonios falsos. */
@@ -44,11 +45,15 @@ export default function AuthLayout({
     <div className="flex min-h-screen flex-col lg:grid lg:grid-cols-[minmax(0,1fr)_minmax(0,1.1fr)] xl:grid-cols-[minmax(0,1fr)_minmax(0,1fr)]">
       {/* ------------------------------------------------ Panel institucional */}
       <aside className="relative hidden flex-col justify-between overflow-hidden border-r border-border bg-panel-ink p-10 text-on-panel-ink lg:flex xl:p-14">
+        {/* Profundidad en tres capas, de atrás hacia delante: luz difusa que
+            responde al puntero, retícula técnica y línea arquitectónica. La
+            retícula y la línea sostienen el tono institucional para que la
+            luz aporte volumen sin volver decorativo el panel. */}
+        <AtmosphericField intensity="full" tone="ink" />
         <div
           aria-hidden="true"
           className="bg-grid-ink pointer-events-none absolute inset-0 opacity-50"
         />
-        {/* Línea arquitectónica vertical de precisión editorial (sin orbes difusos) */}
         <div
           aria-hidden="true"
           className="pointer-events-none absolute inset-y-0 left-10 w-px bg-white/6 xl:left-14"
@@ -110,6 +115,14 @@ export default function AuthLayout({
           </ul>
         </div>
 
+        {/* Instalaciones reales, como textura bajo el discurso del panel. */}
+        <div className="relative space-y-2.5">
+          <p className="text-[0.625rem] font-semibold tracking-[0.12em] text-panel-subtle uppercase">
+            Clínicas y consultorios privados
+          </p>
+          <ClinicMarquee tone="ink" />
+        </div>
+
         <div className="relative flex items-center justify-between gap-4 border-t border-white/10 pt-4">
           <p className="text-[0.6875rem] leading-relaxed text-panel-subtle">
             © 2026 CoreClinic · Ingeniería por CodexFight. Datos clínicos
@@ -153,6 +166,13 @@ export default function AuthLayout({
             </button>
             <ThemeToggle size="sm" />
           </div>
+        </div>
+
+        {/* En móvil el panel institucional no se muestra, así que la cinta
+            vive aquí, bajo la marca y por encima del formulario: se ve al
+            entrar sin empujar los campos fuera de la pantalla. */}
+        <div className="border-b border-border bg-surface-muted py-3 lg:hidden">
+          <ClinicMarquee duration={40} tone="canvas" />
         </div>
 
         <div className="flex flex-1 items-center justify-center px-4 py-8 sm:px-8 sm:py-12">

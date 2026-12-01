@@ -1,6 +1,7 @@
 import React from "react";
 import { Breadcrumbs } from "../Breadcrumbs";
 import { BreadcrumbItem } from "@/types/common";
+import { AtmosphericField } from "@/components/motion";
 import { cn } from "@/lib/utils";
 
 export interface PageHeaderProps {
@@ -11,6 +12,11 @@ export interface PageHeaderProps {
   badge?: React.ReactNode;
   /** Etiqueta de contexto sobre el título (servicio, sede, turno). */
   eyebrow?: string;
+  /**
+   * Retira la luz de fondo. Para encabezados embebidos en una tarjeta o en
+   * cualquier sitio donde ya haya una superficie propia.
+   */
+  plain?: boolean;
   className?: string;
 }
 
@@ -21,9 +27,24 @@ export const PageHeader: React.FC<PageHeaderProps> = ({
   actions,
   badge,
   eyebrow,
+  plain = false,
   className,
 }) => (
-  <header className={cn("animate-fade-in-down space-y-3", className)}>
+  <header
+    className={cn("animate-fade-in-down relative isolate space-y-3", className)}
+  >
+    {/* La luz se desborda del encabezado para que no se lea como una caja.
+        El contenedor lleva las negativas y el campo vive a `inset-0` dentro:
+        así no hay dos reglas de posición compitiendo por el mismo lado. */}
+    {!plain && (
+      <div
+        aria-hidden="true"
+        className="pointer-events-none absolute -top-14 -right-8 -bottom-6 -left-8 -z-10 overflow-hidden sm:-right-12 sm:-left-12"
+      >
+        <AtmosphericField intensity="subtle" tone="canvas" />
+      </div>
+    )}
+
     {breadcrumbs && <Breadcrumbs items={breadcrumbs} />}
 
     <div className="flex flex-col gap-4 sm:flex-row sm:items-end sm:justify-between">

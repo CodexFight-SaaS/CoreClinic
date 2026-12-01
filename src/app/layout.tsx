@@ -3,6 +3,7 @@ import { Inter, Instrument_Sans, IBM_Plex_Mono } from "next/font/google";
 import { SessionProvider } from "@/features/auth/context";
 import { ToastProvider } from "@/components/ui/Toast";
 import { ThemeProvider, THEME_INIT_SCRIPT } from "@/components/layout/Theme";
+import { SessionTransitionProvider } from "@/components/layout/SessionTransition";
 import "./globals.css";
 
 /* Texto de interfaz: excelente legibilidad en densidad clínica y diacríticos. */
@@ -64,7 +65,11 @@ export default function RootLayout({
       <body className="min-h-full flex flex-col bg-canvas text-text-primary font-sans">
         <ThemeProvider>
           <ToastProvider>
-            <SessionProvider>{children}</SessionProvider>
+            {/* Por encima de SessionProvider: cerrar sesión levanta el telón
+                desde dentro del propio proveedor de sesión. */}
+            <SessionTransitionProvider>
+              <SessionProvider>{children}</SessionProvider>
+            </SessionTransitionProvider>
           </ToastProvider>
         </ThemeProvider>
       </body>

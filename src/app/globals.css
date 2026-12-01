@@ -731,6 +731,42 @@
   animation: beam-spin 8s linear infinite;
 }
 
+/* Cinta infinita.
+   La animación se declara en una clase real y no en una utilidad arbitraria:
+   Tailwind poda los `@keyframes` que nadie referencia desde CSS, y con sólo
+   `[animation:marquee-x_...]` en el marcado la regla no llegaba a la hoja de
+   estilos —la propiedad se aplicaba, pero el navegador no encontraba la
+   animación—. `.border-beam`, justo arriba, ya seguía este patrón.
+
+   El estado de pausa y el modo de movimiento reducido también viven aquí: la
+   clase va sin capa y ganaría a cualquier utilidad que intentara ajustarlos. */
+.marquee-track {
+  animation: marquee-x var(--marquee-duration, 48s) linear infinite;
+  will-change: transform;
+}
+
+/* Al pasar el puntero por encima, la cinta se detiene para poder mirarla. */
+.group:hover > .marquee-track {
+  animation-play-state: paused;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .marquee-track {
+    animation: none;
+  }
+}
+
+/* La pista lleva el listado dos veces y recorre justo la mitad, de modo que el
+   último fotograma coincide con el primero. */
+@keyframes marquee-x {
+  from {
+    transform: translate3d(0, 0, 0);
+  }
+  to {
+    transform: translate3d(-50%, 0, 0);
+  }
+}
+
 @keyframes beam-spin {
   to {
     --beam-angle: 360deg;

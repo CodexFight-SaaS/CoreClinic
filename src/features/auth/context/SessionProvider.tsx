@@ -17,6 +17,8 @@ import {
   STORAGE_KEYS,
 } from "@/lib/storage";
 import { useMounted } from "@/lib/hooks";
+import { getFirstName } from "@/lib/utils";
+import { useSessionTransition } from "@/components/layout/SessionTransition";
 
 interface SessionContextValue {
   /** Usuario activo, o `null` si no hay sesión. */
@@ -47,6 +49,7 @@ const getNoUsers = () => noUsers;
  */
 export function SessionProvider({ children }: { children: React.ReactNode }) {
   const router = useRouter();
+  const { begin: beginTransition } = useSessionTransition();
   const isReady = useMounted();
 
   const storedSession = useSyncExternalStore(
@@ -75,24 +78,36 @@ export function SessionProvider({ children }: { children: React.ReactNode }) {
     [isReady, storedUsers]
   );
 
+  /* El telón se levanta ANTES de tocar la sesión: al limpiarla, MainLayout
+     pasa a su pantalla de arranque, y eso es justo el destello que queremos
+     cubrir con una transición deliberada. */
   const switchUser = useCallback(
     (userId: string) => {
       const next = authService.switchUser(userId);
       if (!next) return;
+      beginTransition({
+        direction: "in",
+        message: `Entrando como ${getFirstName(next.name)}…`,
+      });
       router.push(getHomeRouteForRole(next.role));
     },
-    [router]
+    [beginTransition, router]
   );
 
   const logout = useCallback(() => {
+    beginTransition({ direction: "out" });
     authService.logout();
     router.push("/login");
-  }, [router]);
+  }, [beginTransition, router]);
 
   const resetDemo = useCallback(() => {
+    beginTransition({
+      direction: "out",
+      message: "Restableciendo los datos del demo…",
+    });
     authService.resetDemo();
     router.push("/login");
-  }, [router]);
+  }, [beginTransition, router]);
 
   const refresh = useCallback(() => {
     // Las escrituras emiten su propio evento; no hace falta releer a mano.

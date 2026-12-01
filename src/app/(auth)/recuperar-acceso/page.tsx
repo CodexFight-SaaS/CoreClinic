@@ -12,6 +12,12 @@ import {
   ClinicSubmit,
 } from "@/components/heroui/ClinicControls";
 import { Progress } from "@/components/ui/Progress";
+import { useToast } from "@/components/ui/Toast";
+import {
+  collectEmptyFields,
+  emptyFieldsTitle,
+  formatFieldList,
+} from "@/lib/validation";
 
 type Step = "request" | "reset" | "done";
 
@@ -44,7 +50,13 @@ export default function RecuperarAccesoPage() {
   const [confirmPassword, setConfirmPassword] = useState("");
   const [message, setMessage] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
+  const [fieldErrors, setFieldErrors] = useState<{
+    email?: string;
+    newPassword?: string;
+    confirmPassword?: string;
+  }>({});
   const [isLoading, setIsLoading] = useState(false);
+  const { toast } = useToast();
 
   const meta = STEP_META[step];
 
@@ -52,8 +64,17 @@ export default function RecuperarAccesoPage() {
     event.preventDefault();
     setError(null);
 
-    if (!email.trim()) {
-      setError("Ingrese el correo electrónico institucional.");
+    const { errors, missing, isValid } = collectEmptyFields({
+      email: { value: email, label: "Correo institucional" },
+    });
+    setFieldErrors(errors);
+
+    if (!isValid) {
+      toast({
+        tone: "warning",
+        title: emptyFieldsTitle(missing.length),
+        description: formatFieldList(missing),
+      });
       return;
     }
 
@@ -76,6 +97,26 @@ export default function RecuperarAccesoPage() {
   const handleReset = (event: React.FormEvent) => {
     event.preventDefault();
     setError(null);
+
+    /* El vacío se reporta como vacío: antes caía en «al menos 6 caracteres»,
+       que no es lo que le pasa a un campo que nadie ha tocado. */
+    const { errors, missing, isValid } = collectEmptyFields({
+      newPassword: { value: newPassword, label: "Nueva contraseña" },
+      confirmPassword: {
+        value: confirmPassword,
+        label: "Confirmar nueva contraseña",
+      },
+    });
+    setFieldErrors(errors);
+
+    if (!isValid) {
+      toast({
+        tone: "warning",
+        title: emptyFieldsTitle(missing.length),
+        description: formatFieldList(missing),
+      });
+      return;
+    }
 
     if (newPassword.length < 6) {
       setError("La nueva contraseña debe tener al menos 6 caracteres.");
@@ -126,7 +167,11 @@ export default function RecuperarAccesoPage() {
             autoComplete="username"
             placeholder="dra.alarcon@hospitalmetropolitano.com"
             value={email}
-            onChange={setEmail}
+            onChange={(value) => {
+              setEmail(value);
+              setFieldErrors((current) => ({ ...current, email: undefined }));
+            }}
+            error={fieldErrors.email}
             required
           />
 
@@ -150,7 +195,11 @@ export default function RecuperarAccesoPage() {
             autoComplete="new-password"
             placeholder="Mínimo 6 caracteres"
             value={newPassword}
-            onChange={setNewPassword}
+            onChange={(value) => {
+              setNewPassword(value);
+              setFieldErrors((current) => ({ ...current, newPassword: undefined }));
+            }}
+            error={fieldErrors.newPassword}
             required
           />
           <ClinicField
@@ -160,7 +209,14 @@ export default function RecuperarAccesoPage() {
             autoComplete="new-password"
             placeholder="Repita la nueva contraseña"
             value={confirmPassword}
-            onChange={setConfirmPassword}
+            onChange={(value) => {
+              setConfirmPassword(value);
+              setFieldErrors((current) => ({
+                ...current,
+                confirmPassword: undefined,
+              }));
+            }}
+            error={fieldErrors.confirmPassword}
             required
           />
 
