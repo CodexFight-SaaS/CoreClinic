@@ -3,6 +3,7 @@
 import React, { useMemo, useRef, useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
+import { AnimatePresence, motion, useReducedMotion } from "motion/react";
 import {
   ArrowRight,
   Check,
@@ -22,6 +23,7 @@ import {
 import { useToast } from "@/components/ui/Toast";
 import { useSessionTransition } from "@/components/layout/SessionTransition";
 import { Stagger } from "@/components/motion";
+import { EASE_FLUID } from "@/lib/motion";
 import {
   collectEmptyFields,
   emptyFieldsTitle,
@@ -57,6 +59,7 @@ export default function LoginPage() {
   const router = useRouter();
   const { toast } = useToast();
   const { begin: beginTransition } = useSessionTransition();
+  const reduce = useReducedMotion();
   const formRef = useRef<HTMLFormElement>(null);
 
   const demoUsers = useMemo(() => authService.getDemoUsers(), []);
@@ -65,12 +68,18 @@ export default function LoginPage() {
   );
   const [password, setPassword] = useState(DEMO_PASSWORD);
   const [rememberMe, setRememberMe] = useState(true);
+  const [rolePulseKey, setRolePulseKey] = useState(0);
   const [error, setError] = useState<string | null>(null);
   const [fieldErrors, setFieldErrors] = useState<{
     email?: string;
     password?: string;
   }>({});
   const [isLoading, setIsLoading] = useState(false);
+
+  const selectedDemoUser = useMemo(
+    () => demoUsers.find((user) => user.email === email) ?? null,
+    [demoUsers, email]
+  );
 
   const handleSubmit = async (event: React.FormEvent) => {
     event.preventDefault();
@@ -162,7 +171,28 @@ export default function LoginPage() {
         aria-label="Perfiles de demostración"
         className="rounded-[12px] border border-border bg-surface-muted/60 p-3 shadow-xs"
       >
-        <p className="eyebrow mb-2.5">Entrar como</p>
+        <div className="mb-2.5 flex min-h-5 items-center justify-between gap-2">
+          <p className="eyebrow">Entrar como</p>
+          <AnimatePresence mode="wait" initial={false}>
+            {selectedDemoUser ? (
+              <motion.span
+                key={selectedDemoUser.id}
+                initial={
+                  reduce ? { opacity: 0 } : { opacity: 0, y: 5, scale: 0.96 }
+                }
+                animate={{ opacity: 1, y: 0, scale: 1 }}
+                exit={
+                  reduce ? { opacity: 0 } : { opacity: 0, y: -5, scale: 0.96 }
+                }
+                transition={{ duration: reduce ? 0.12 : 0.22, ease: EASE_FLUID }}
+                className="truncate rounded-full border border-primary/25 bg-primary-light px-2 py-0.5 text-[0.65rem] font-semibold text-primary-deep"
+              >
+                {selectedDemoUser.name}
+              </motion.span>
+            ) : null}
+          </AnimatePresence>
+        </div>
+
         <div className="grid grid-cols-1 gap-2 min-[380px]:grid-cols-3">
           {demoUsers.slice(0, 3).map((user) => {
             const meta = ROLE_META[user.role];
@@ -170,26 +200,55 @@ export default function LoginPage() {
             const isSelected = email === user.email;
 
             return (
-              <button
+              <motion.button
                 key={user.id}
                 type="button"
                 aria-pressed={isSelected}
+                whileTap={reduce ? undefined : { scale: 0.97 }}
+                transition={{ duration: 0.15, ease: EASE_FLUID }}
                 onClick={() => {
+                  if (email !== user.email) {
+                    setRolePulseKey((count) => count + 1);
+                  }
                   setEmail(user.email);
                   setPassword(DEMO_PASSWORD);
                   setError(null);
                   setFieldErrors({});
                 }}
                 className={cn(
-                  "apple-press group relative flex min-h-12 cursor-pointer items-center gap-2.5 rounded-[10px] border p-2.5 text-left min-[380px]:block",
-                  "transition-[border-color,background-color,box-shadow,transform] duration-200 ease-out",
+                  "group relative z-0 flex min-h-12 cursor-pointer items-center gap-2.5 rounded-[10px] border p-2.5 text-left min-[380px]:block",
+                  "transition-colors duration-200 ease-out",
                   isSelected
-                    ? "border-primary bg-primary-light shadow-sm ring-1 ring-primary/20"
+                    ? "border-transparent"
                     : "border-border bg-surface/85 hover:border-border-strong hover:bg-surface"
                 )}
               >
+                {isSelected ? (
+                  <motion.span
+                    layoutId="login-role-active"
+                    aria-hidden="true"
+                    transition={
+                      reduce
+                        ? { duration: 0.01 }
+                        : {
+                            type: "spring",
+                            stiffness: 420,
+                            damping: 32,
+                            mass: 0.85,
+                          }
+                    }
+                    className="pointer-events-none absolute -inset-px -z-10 rounded-[10px] border border-primary bg-primary-light shadow-sm ring-1 ring-primary/20"
+                  />
+                ) : null}
+
                 <div className="flex items-center justify-between">
-                  <span
+                  <motion.span
+                    animate={
+                      isSelected && !reduce
+                        ? { scale: [1, 1.14, 1] }
+                        : { scale: 1 }
+                    }
+                    transition={{ duration: 0.34, ease: EASE_FLUID }}
                     className={cn(
                       "grid size-7 shrink-0 place-items-center rounded-[7px] transition-colors duration-200",
                       isSelected
@@ -198,20 +257,45 @@ export default function LoginPage() {
                     )}
                   >
                     <Icon className="size-4" />
-                  </span>
-                  {isSelected ? (
-                    <span
-                      aria-hidden="true"
-                      className="hidden size-4 place-items-center rounded-full bg-primary text-on-accent min-[380px]:grid"
-                    >
-                      <Check className="size-2.5" />
-                    </span>
-                  ) : null}
+                  </motion.span>
+
+                  <AnimatePresence initial={false}>
+                    {isSelected ? (
+                      <motion.span
+                        key="check-desktop"
+                        aria-hidden="true"
+                        initial={
+                          reduce
+                            ? { opacity: 0 }
+                            : { opacity: 0, scale: 0.4, rotate: -25 }
+                        }
+                        animate={{ opacity: 1, scale: 1, rotate: 0 }}
+                        exit={
+                          reduce
+                            ? { opacity: 0 }
+                            : { opacity: 0, scale: 0.4, rotate: 20 }
+                        }
+                        transition={
+                          reduce
+                            ? { duration: 0.1 }
+                            : {
+                                type: "spring",
+                                stiffness: 520,
+                                damping: 26,
+                              }
+                        }
+                        className="hidden size-4 place-items-center rounded-full bg-primary text-on-accent min-[380px]:grid"
+                      >
+                        <Check className="size-2.5" />
+                      </motion.span>
+                    ) : null}
+                  </AnimatePresence>
                 </div>
+
                 <div className="min-w-0 flex-1 min-[380px]:mt-2">
                   <span
                     className={cn(
-                      "block text-xs leading-tight font-semibold",
+                      "block text-xs leading-tight font-semibold transition-colors duration-200",
                       isSelected ? "text-primary-deep" : "text-heading"
                     )}
                   >
@@ -221,15 +305,39 @@ export default function LoginPage() {
                     {meta.hint}
                   </span>
                 </div>
-                {isSelected ? (
-                  <span
-                    aria-hidden="true"
-                    className="grid size-4 shrink-0 place-items-center rounded-full bg-primary text-on-accent min-[380px]:hidden"
-                  >
-                    <Check className="size-2.5" />
-                  </span>
-                ) : null}
-              </button>
+
+                <AnimatePresence initial={false}>
+                  {isSelected ? (
+                    <motion.span
+                      key="check-mobile"
+                      aria-hidden="true"
+                      initial={
+                        reduce
+                          ? { opacity: 0 }
+                          : { opacity: 0, scale: 0.4, rotate: -25 }
+                      }
+                      animate={{ opacity: 1, scale: 1, rotate: 0 }}
+                      exit={
+                        reduce
+                          ? { opacity: 0 }
+                          : { opacity: 0, scale: 0.4, rotate: 20 }
+                      }
+                      transition={
+                        reduce
+                          ? { duration: 0.1 }
+                          : {
+                              type: "spring",
+                              stiffness: 520,
+                              damping: 26,
+                            }
+                      }
+                      className="grid size-4 shrink-0 place-items-center rounded-full bg-primary text-on-accent min-[380px]:hidden"
+                    >
+                      <Check className="size-2.5" />
+                    </motion.span>
+                  ) : null}
+                </AnimatePresence>
+              </motion.button>
             );
           })}
         </div>
@@ -242,27 +350,39 @@ export default function LoginPage() {
             El aviso de error queda fuera: cuando aparece hay que verlo ya,
             no esperar a que se monte. */}
         <Stagger className="space-y-4">
-          <ClinicField
-            label="Correo institucional"
-            name="email"
-            type="email"
-            icon={Mail}
-            autoComplete="username"
-            enterKeyHint="next"
-            spellCheck={false}
-            autoCapitalize="none"
-            autoCorrect="off"
-            value={email}
-            onChange={(value) => {
-              setEmail(value);
-              if (fieldErrors.email) {
-                setFieldErrors((current) => ({ ...current, email: undefined }));
-              }
-            }}
-            error={fieldErrors.email}
-            placeholder="nombre@hospital.com"
-            required
-          />
+          <div className="relative">
+            <ClinicField
+              label="Correo institucional"
+              name="email"
+              type="email"
+              icon={Mail}
+              autoComplete="username"
+              enterKeyHint="next"
+              spellCheck={false}
+              autoCapitalize="none"
+              autoCorrect="off"
+              value={email}
+              onChange={(value) => {
+                setEmail(value);
+                if (fieldErrors.email) {
+                  setFieldErrors((current) => ({ ...current, email: undefined }));
+                }
+              }}
+              error={fieldErrors.email}
+              placeholder="nombre@hospital.com"
+              required
+            />
+            {rolePulseKey > 0 && !reduce ? (
+              <motion.span
+                key={rolePulseKey}
+                aria-hidden="true"
+                initial={{ opacity: 0.6, scale: 0.99 }}
+                animate={{ opacity: 0, scale: 1.015 }}
+                transition={{ duration: 0.45, ease: EASE_FLUID }}
+                className="pointer-events-none absolute inset-x-0 bottom-0 h-12 rounded-[10px] ring-2 ring-primary/45 sm:h-[2.875rem]"
+              />
+            ) : null}
+          </div>
 
           <ClinicField
             label="Contraseña"
