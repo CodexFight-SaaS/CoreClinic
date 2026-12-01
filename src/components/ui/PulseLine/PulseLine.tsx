@@ -10,6 +10,15 @@ export interface PulseLineProps {
   /** Detiene la animación (uso decorativo estático). */
   still?: boolean;
   strokeWidth?: number;
+  /**
+   * Dibuja el electro completo, tenue, bajo el trazo que recorre.
+   *
+   * Sin esto sólo se ve el tramo que la máscara va descubriendo, y entre
+   * latido y latido la firma se lee como una raya. Con el trazo de fondo, la
+   * forma del latido está siempre ahí y lo que recorre es la lectura: es lo
+   * que hace un monitor de verdad.
+   */
+  trace?: boolean;
 }
 
 /**
@@ -21,7 +30,12 @@ export const PulseLine: React.FC<PulseLineProps> = ({
   height = 28,
   still = false,
   strokeWidth = 1.75,
-}) => (
+  trace = false,
+}) => {
+  const ECG =
+    "M0 20 H44 l6 -2 l5 5 l7 -21 l7 33 l6 -15 l5 0 H160 l6 -2 l5 5 l7 -21 l7 33 l6 -15 l5 0 H320";
+
+  return (
   <svg
     aria-hidden="true"
     focusable="false"
@@ -38,9 +52,21 @@ export const PulseLine: React.FC<PulseLineProps> = ({
       strokeOpacity={0.18}
       strokeWidth={strokeWidth}
     />
+    {/* Electro completo de fondo: la forma del latido, siempre presente */}
+    {trace && (
+      <path
+        d={ECG}
+        fill="none"
+        stroke="currentColor"
+        strokeOpacity={0.22}
+        strokeWidth={strokeWidth}
+        strokeLinecap="round"
+        strokeLinejoin="round"
+      />
+    )}
     {/* Complejo QRS repetido a lo largo del trazo */}
     <path
-      d="M0 20 H44 l6 -2 l5 5 l7 -21 l7 33 l6 -15 l5 0 H160 l6 -2 l5 5 l7 -21 l7 33 l6 -15 l5 0 H320"
+      d={ECG}
       fill="none"
       stroke="currentColor"
       strokeWidth={strokeWidth}
@@ -49,8 +75,9 @@ export const PulseLine: React.FC<PulseLineProps> = ({
       strokeDasharray="320 320"
       className={still ? undefined : "animate-ecg"}
     />
-  </svg>
-);
+    </svg>
+  );
+};
 
 export interface BrandMarkProps {
   className?: string;

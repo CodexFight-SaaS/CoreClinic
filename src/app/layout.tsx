@@ -5,6 +5,7 @@ import { ToastProvider } from "@/components/ui/Toast";
 import { ThemeProvider, THEME_INIT_SCRIPT } from "@/components/layout/Theme";
 import { SessionTransitionProvider } from "@/components/layout/SessionTransition";
 import { ServiceWorkerRegistrar } from "@/components/layout/ServiceWorker";
+import { InitialLoad } from "@/components/layout/AppBoot";
 import "./globals.css";
 
 /* Texto de interfaz: excelente legibilidad en densidad clínica y diacríticos. */
@@ -103,6 +104,10 @@ export default function RootLayout({
             </SessionTransitionProvider>
           </ToastProvider>
         </ThemeProvider>
+        {/* Fuera de los proveedores y el último del cuerpo: se renderiza ya
+            en el HTML inicial, así que cubre el tramo en que el paquete aún
+            se está descargando e hidratando. */}
+        <InitialLoad />
         <ServiceWorkerRegistrar />
       </body>
     </html>

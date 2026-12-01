@@ -46,15 +46,30 @@ export const AppBoot: React.FC<AppBootProps> = ({
       className
     )}
   >
-    <div className="flex flex-col items-center gap-2.5">
-      <BrandMark size="lg" />
+    {/* El isotipo late: dos anillos que salen de él con un segundo de
+        desfase. Uno solo se lee como un halo; dos, como un pulso. */}
+    <div className="flex flex-col items-center gap-3">
+      <span className="relative grid place-items-center">
+        <span
+          aria-hidden="true"
+          className="animate-pulse-ring absolute size-12 rounded-[14px] bg-primary/25 motion-reduce:hidden"
+        />
+        <span
+          aria-hidden="true"
+          className="animate-pulse-ring absolute size-12 rounded-[14px] bg-primary/15 [animation-delay:1s] motion-reduce:hidden"
+        />
+        <BrandMark className="relative" size="lg" />
+      </span>
       <BrandWordmark
         className="text-base text-heading"
         accentClassName="text-primary"
       />
     </div>
-    <div className="w-40 sm:w-44">
-      <PulseLine height={24} />
+
+    {/* El electro, a su altura real: a 24 px el complejo QRS se aplastaba
+        hasta parecer una raya, y la firma del sistema es justo ese latido. */}
+    <div className="w-56 sm:w-64">
+      <PulseLine height={40} strokeWidth={2} trace />
     </div>
     <p className="max-w-xs text-center text-xs font-medium text-balance text-text-secondary">
       {message}
