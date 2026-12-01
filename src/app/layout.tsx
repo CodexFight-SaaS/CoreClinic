@@ -4,6 +4,7 @@ import { SessionProvider } from "@/features/auth/context";
 import { ToastProvider } from "@/components/ui/Toast";
 import { ThemeProvider, THEME_INIT_SCRIPT } from "@/components/layout/Theme";
 import { SessionTransitionProvider } from "@/components/layout/SessionTransition";
+import { ServiceWorkerRegistrar } from "@/components/layout/ServiceWorker";
 import "./globals.css";
 
 /* Texto de interfaz: excelente legibilidad en densidad clínica y diacríticos. */
@@ -35,6 +36,17 @@ export const metadata: Metadata = {
   },
   description:
     "CoreClinic: plataforma SaaS hospitalaria de alta especialidad para la gestión de pacientes, agenda médica, expediente clínico electrónico y consulta.",
+  applicationName: "CoreClinic",
+  /* iOS ignora el manifiesto para la pantalla de inicio: estas claves son las
+     que deciden cómo se instala y cómo se ve la barra de estado ahí. */
+  appleWebApp: {
+    capable: true,
+    title: "CoreClinic",
+    statusBarStyle: "default",
+  },
+  /* Safari convierte en enlaces cualquier cifra que parezca un teléfono: en
+     un expediente clínico eso subraya folios, dosis y constantes vitales. */
+  formatDetection: { telephone: false, date: false, address: false },
 };
 
 export const viewport: Viewport = {
@@ -45,6 +57,11 @@ export const viewport: Viewport = {
   colorScheme: "light dark",
   width: "device-width",
   initialScale: 1,
+  /* Instalada, la aplicación ocupa toda la pantalla y el contenido pasa por
+     debajo de la muesca y del indicador inferior. Con `cover` esa zona queda
+     a nuestro cargo, y por eso el pie de los diálogos ya reserva
+     `env(safe-area-inset-bottom)`. */
+  viewportFit: "cover",
 };
 
 export default function RootLayout({
@@ -72,6 +89,7 @@ export default function RootLayout({
             </SessionTransitionProvider>
           </ToastProvider>
         </ThemeProvider>
+        <ServiceWorkerRegistrar />
       </body>
     </html>
   );

@@ -25,6 +25,41 @@ const nextConfig: NextConfig = {
       validationLevel: "manual-warning",
     },
   },
+  /**
+   * Cabeceras. Las tres primeras son higiene para cualquier despliegue; el
+   * bloque de `/sw.js` es el que importa aquí: un service worker cacheado
+   * deja al usuario atrapado en una versión vieja de la aplicación sin forma
+   * de salir, así que se sirve siempre fresco.
+   */
+  async headers() {
+    return [
+      {
+        source: "/(.*)",
+        headers: [
+          { key: "X-Content-Type-Options", value: "nosniff" },
+          { key: "X-Frame-Options", value: "DENY" },
+          { key: "Referrer-Policy", value: "strict-origin-when-cross-origin" },
+        ],
+      },
+      {
+        source: "/sw.js",
+        headers: [
+          {
+            key: "Content-Type",
+            value: "application/javascript; charset=utf-8",
+          },
+          {
+            key: "Cache-Control",
+            value: "no-cache, no-store, must-revalidate",
+          },
+          {
+            key: "Content-Security-Policy",
+            value: "default-src 'self'; script-src 'self'",
+          },
+        ],
+      },
+    ];
+  },
   turbopack: {
     rules: {
       "*.css": {

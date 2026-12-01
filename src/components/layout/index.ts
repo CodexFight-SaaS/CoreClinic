@@ -9,3 +9,4 @@ export * from "./ProfileModal";
 export * from "./NotificationsModal";
 export * from "./BranchSettingsModal";
 export * from "./SessionTransition";
+export * from "./ServiceWorker";

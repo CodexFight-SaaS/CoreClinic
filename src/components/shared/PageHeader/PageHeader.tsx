@@ -35,11 +35,16 @@ export const PageHeader: React.FC<PageHeaderProps> = ({
   >
     {/* La luz se desborda del encabezado para que no se lea como una caja.
         El contenedor lleva las negativas y el campo vive a `inset-0` dentro:
-        así no hay dos reglas de posición compitiendo por el mismo lado. */}
+        así no hay dos reglas de posición compitiendo por el mismo lado.
+
+        La sangría lateral iguala exactamente el relleno del contenedor en cada
+        punto de corte (px-4 / sm:px-6 / lg:px-10): así la luz llega al borde
+        de la pantalla sin pasarse. Con valores mayores, en móvil se salía 16 px
+        y arrastraba a toda la página a desplazamiento horizontal. */}
     {!plain && (
       <div
         aria-hidden="true"
-        className="pointer-events-none absolute -top-14 -right-8 -bottom-6 -left-8 -z-10 overflow-hidden sm:-right-12 sm:-left-12"
+        className="pointer-events-none absolute -top-14 -right-4 -bottom-6 -left-4 -z-10 overflow-hidden sm:-right-6 sm:-left-6 lg:-right-10 lg:-left-10"
       >
         <AtmosphericField intensity="subtle" tone="canvas" />
       </div>
