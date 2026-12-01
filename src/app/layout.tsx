@@ -1,5 +1,5 @@
 import type { Metadata, Viewport } from "next";
-import { Inter, Instrument_Sans, IBM_Plex_Mono } from "next/font/google";
+import { Inter, Newsreader, IBM_Plex_Mono } from "next/font/google";
 import { SessionProvider } from "@/features/auth/context";
 import { ToastProvider } from "@/components/ui/Toast";
 import { ThemeProvider, THEME_INIT_SCRIPT } from "@/components/layout/Theme";
@@ -14,11 +14,25 @@ const inter = Inter({
   display: "swap",
 });
 
-/* Display: titulares y cifras protagonistas. */
-const instrument = Instrument_Sans({
+/**
+ * Display: titulares y cifras protagonistas.
+ *
+ * Newsreader en lugar de un grotesco: el sistema de diseño declara dirección
+ * «Modern Institutional + Data Editorial», y era la única pieza que no la
+ * sostenía —un sans de titulares lee como cualquier panel de SaaS—. Una serif
+ * editorial da la autoridad que se le pide a un producto clínico sin restar
+ * legibilidad, porque sólo gobierna los titulares: el texto de interfaz y el
+ * dato clínico siguen en Inter y en Plex Mono.
+ *
+ * Tiene eje óptico variable, así que el titular grande afina su contraste sin
+ * cargar un archivo por tamaño, y cubre bien los diacríticos del español.
+ */
+const display = Newsreader({
   subsets: ["latin"],
   variable: "--font-instrument",
   display: "swap",
+  weight: ["400", "500", "600", "700"],
+  style: ["normal", "italic"],
 });
 
 /* Datos clínicos: folios, expedientes, horas y constantes vitales. */
@@ -72,7 +86,7 @@ export default function RootLayout({
   return (
     <html
       lang="es"
-      className={`${inter.variable} ${instrument.variable} ${plexMono.variable} h-full antialiased`}
+      className={`${inter.variable} ${display.variable} ${plexMono.variable} h-full antialiased`}
       suppressHydrationWarning
     >
       <head>

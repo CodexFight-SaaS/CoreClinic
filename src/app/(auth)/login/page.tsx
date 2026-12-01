@@ -21,6 +21,7 @@ import {
 } from "@/components/heroui/ClinicControls";
 import { useToast } from "@/components/ui/Toast";
 import { useSessionTransition } from "@/components/layout/SessionTransition";
+import { Stagger } from "@/components/motion";
 import {
   collectEmptyFields,
   emptyFieldsTitle,
@@ -131,6 +132,14 @@ export default function LoginPage() {
       router.push(getHomeRouteForRole(result.user.role));
     } catch {
       setError("Ocurrió un error inesperado al iniciar la sesión.");
+    } finally {
+      /* Se reinicia SIEMPRE, también tras un acceso correcto.
+         El router conserva viva esta pantalla al navegar fuera de ella, así
+         que dejar `isLoading` en `true` confiando en que el componente muere
+         dejaba el botón en estado pendiente —y por tanto inerte— al volver
+         tras cerrar sesión: no se podía entrar de nuevo sin recargar.
+         Durante la navegación el telón cubre la pantalla, así que nadie llega
+         a ver el botón recuperar su aspecto normal. */
       setIsLoading(false);
     }
   };
@@ -229,64 +238,69 @@ export default function LoginPage() {
       <form ref={formRef} onSubmit={handleSubmit} className="space-y-4" noValidate>
         {error && <ClinicNotice status="danger">{error}</ClinicNotice>}
 
-        <ClinicField
-          label="Correo institucional"
-          name="email"
-          type="email"
-          icon={Mail}
-          autoComplete="username"
-          enterKeyHint="next"
-          spellCheck={false}
-          autoCapitalize="none"
-          autoCorrect="off"
-          value={email}
-          onChange={(value) => {
-            setEmail(value);
-            if (fieldErrors.email) {
-              setFieldErrors((current) => ({ ...current, email: undefined }));
-            }
-          }}
-          error={fieldErrors.email}
-          placeholder="nombre@hospital.com"
-          required
-        />
+        {/* Los campos entran escalonados en el orden en que se rellenan.
+            El aviso de error queda fuera: cuando aparece hay que verlo ya,
+            no esperar a que se monte. */}
+        <Stagger className="space-y-4">
+          <ClinicField
+            label="Correo institucional"
+            name="email"
+            type="email"
+            icon={Mail}
+            autoComplete="username"
+            enterKeyHint="next"
+            spellCheck={false}
+            autoCapitalize="none"
+            autoCorrect="off"
+            value={email}
+            onChange={(value) => {
+              setEmail(value);
+              if (fieldErrors.email) {
+                setFieldErrors((current) => ({ ...current, email: undefined }));
+              }
+            }}
+            error={fieldErrors.email}
+            placeholder="nombre@hospital.com"
+            required
+          />
 
-        <ClinicField
-          label="Contraseña"
-          name="password"
-          type="password"
-          icon={Lock}
-          autoComplete="current-password"
-          enterKeyHint="done"
-          value={password}
-          onChange={(value) => {
-            setPassword(value);
-            if (fieldErrors.password) {
-              setFieldErrors((current) => ({ ...current, password: undefined }));
-            }
-          }}
-          error={fieldErrors.password}
-          placeholder="Ingrese su contraseña"
-          required
-        />
+          <ClinicField
+            label="Contraseña"
+            name="password"
+            type="password"
+            icon={Lock}
+            autoComplete="current-password"
+            enterKeyHint="done"
+            value={password}
+            onChange={(value) => {
+              setPassword(value);
+              if (fieldErrors.password) {
+                setFieldErrors((current) => ({ ...current, password: undefined }));
+              }
+            }}
+            error={fieldErrors.password}
+            placeholder="Ingrese su contraseña"
+            required
+          />
 
-        <div className="flex flex-wrap items-center justify-between gap-3 pt-0.5">
-          <ClinicCheck
-            name="remember"
-            isSelected={rememberMe}
-            onChange={setRememberMe}
-          >
-            Recordar esta sesión
-          </ClinicCheck>
-          <Link
-            href="/recuperar-acceso"
-            className="rounded-chip py-1 text-xs font-semibold text-primary transition-colors duration-150 hover:text-primary-dark"
-          >
-            ¿Olvidó su contraseña?
-          </Link>
-        </div>
+          <div className="flex flex-wrap items-center justify-between gap-3 pt-0.5">
+            <ClinicCheck
+              name="remember"
+              isSelected={rememberMe}
+              onChange={setRememberMe}
+            >
+              Recordar esta sesión
+            </ClinicCheck>
+            <Link
+              href="/recuperar-acceso"
+              className="rounded-chip py-1 text-xs font-semibold text-primary transition-colors duration-150 hover:text-primary-dark"
+            >
+              ¿Olvidó su contraseña?
+            </Link>
+          </div>
 
-        <ClinicSubmit pending={isLoading}>Abrir espacio de trabajo</ClinicSubmit>
+          <ClinicSubmit pending={isLoading}>Abrir espacio de trabajo</ClinicSubmit>
+        </Stagger>
       </form>
 
       <footer className="flex flex-col items-center gap-1.5 border-t border-border pt-5 text-center">

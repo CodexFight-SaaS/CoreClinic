@@ -3,8 +3,7 @@
 import React from "react";
 import { AnimatePresence, motion, useReducedMotion } from "motion/react";
 import { usePathname } from "next/navigation";
-import { BrandMark, BrandWordmark } from "@/components/ui/PulseLine";
-import { AtmosphericField } from "@/components/motion";
+import { AppBoot } from "../AppBoot";
 import { EASE_FLUID } from "@/lib/motion";
 
 export type SessionDirection = "in" | "out";
@@ -29,6 +28,17 @@ const DEFAULT_MESSAGE: Record<SessionDirection, string> = {
   in: "Abriendo su espacio de trabajo…",
   out: "Cerrando la sesión…",
 };
+
+/** Mensaje de una navegación corriente, sin cambio de sesión detrás. */
+const NAVIGATION_MESSAGE = "Cargando…";
+
+/**
+ * Suelo de una navegación entre pantallas. Mucho más corto que el de un
+ * cambio de sesión: aquí no hay nada que esperar —los datos ya están en el
+ * dispositivo—, así que el loader cumple una función de continuidad, no de
+ * espera. Alargarlo convertiría una aplicación instantánea en una lenta.
+ */
+const NAVIGATION_MS = 360;
 
 /**
  * Tiempo mínimo en pantalla. Entrar y salir resuelven contra almacenamiento
@@ -65,12 +75,50 @@ export function SessionTransitionProvider({
   const [navigationTick, setNavigationTick] = React.useState(0);
 
   const currentPath = React.useRef<string | null>(null);
+  /** `true` cuando el telón lo levantó una navegación y no una acción. */
+  const navegando = React.useRef(false);
   const openedAt = React.useRef(0);
   const startPath = React.useRef<string | null>(null);
   const timer = React.useRef<ReturnType<typeof setTimeout> | null>(null);
 
+  /** Evita que el primer montaje cuente como navegación. */
+  const primeraRuta = React.useRef(true);
+
+  /* Si el telón ya está puesto. Es una ref y no `state` porque
+     `handlePathChange` debe mantener una identidad estable: dependiendo del
+     estado cambiaría en cada render y volvería a disparar en bucle el efecto
+     del observador de ruta. Se escribe sólo desde las tres funciones que lo
+     ponen o lo quitan, nunca durante el render. */
+  const telonPuesto = React.useRef(false);
+
   const handlePathChange = React.useCallback((path: string) => {
+    const anterior = currentPath.current;
     currentPath.current = path;
+
+    /* Navegación corriente: nadie llamó a `begin`, así que el telón lo
+       levanta la propia ruta. Queda fuera el primer montaje —la pantalla ya
+       está delante— y el caso en que una acción de sesión ya lo tiene
+       puesto, para no pisar su mensaje.
+
+       La decisión se toma AQUÍ y no dentro del actualizador de `setState`:
+       allí mutar refs es un efecto secundario en fase de render, que React
+       puede ejecutar dos veces o descartar —y de hecho dejaba `navegando` sin
+       poner, así que el telón de navegación nunca llegaba a verse—. */
+    const esNavegacion =
+      !primeraRuta.current &&
+      anterior !== null &&
+      anterior !== path &&
+      !telonPuesto.current;
+
+    primeraRuta.current = false;
+
+    if (esNavegacion) {
+      openedAt.current = Date.now();
+      navegando.current = true;
+      telonPuesto.current = true;
+      setState({ direction: "in", message: NAVIGATION_MESSAGE });
+    }
+
     setNavigationTick((tick) => tick + 1);
   }, []);
 
@@ -84,6 +132,8 @@ export function SessionTransitionProvider({
   const end = React.useCallback(() => {
     clearTimer();
     startPath.current = null;
+    navegando.current = false;
+    telonPuesto.current = false;
     setState(null);
   }, [clearTimer]);
 
@@ -92,6 +142,8 @@ export function SessionTransitionProvider({
       clearTimer();
       openedAt.current = Date.now();
       startPath.current = currentPath.current;
+      navegando.current = false;
+      telonPuesto.current = true;
       setState({ direction, message: message ?? DEFAULT_MESSAGE[direction] });
     },
     [clearTimer]
@@ -100,17 +152,24 @@ export function SessionTransitionProvider({
   /* El telón baja cuando la ruta ya cambió y se cumplió el mínimo visible. */
   React.useEffect(() => {
     if (!state) return;
-    if (
-      startPath.current === null ||
-      currentPath.current === startPath.current
-    ) {
-      return;
+
+    const esNavegacion = navegando.current;
+
+    /* Una acción de sesión espera a que la ruta cambie de verdad; una
+       navegación ya está en su destino en el momento de levantarse. */
+    if (!esNavegacion) {
+      if (
+        startPath.current === null ||
+        currentPath.current === startPath.current
+      ) {
+        return;
+      }
     }
 
+    const suelo = esNavegacion ? NAVIGATION_MS : MIN_VISIBLE_MS;
     const elapsed = Date.now() - openedAt.current;
-    const remaining = Math.max(0, MIN_VISIBLE_MS - elapsed);
 
-    timer.current = setTimeout(end, remaining);
+    timer.current = setTimeout(end, Math.max(0, suelo - elapsed));
     return clearTimer;
   }, [navigationTick, state, end, clearTimer]);
 
@@ -159,50 +218,17 @@ function SessionCurtain({ state }: { state: SessionTransitionState | null }) {
       {state && (
         <motion.div
           key="session-curtain"
-          /* Por encima de diálogos y avisos: durante la transición no queda
-             nada con lo que interactuar debajo. */
-          className="fixed inset-0 z-[120] flex flex-col items-center justify-center gap-6 overflow-hidden bg-panel-ink px-6 text-on-panel-ink"
-          role="status"
-          aria-live="polite"
+          /* Sólo aporta el fundido y la capa: el contenido es el loader de
+             marca de la aplicación, el mismo que se ve al arrancar. Antes
+             esto pintaba su propio telón oscuro, y convivir con la pantalla
+             de arranque daba dos lenguajes de carga para lo mismo. */
+          className="fixed inset-0 z-[120]"
           initial={{ opacity: 0 }}
           animate={{ opacity: 1 }}
           exit={{ opacity: 0 }}
-          transition={{ duration: reduce ? 0.01 : 0.28, ease: EASE_FLUID }}
+          transition={{ duration: reduce ? 0.01 : 0.24, ease: EASE_FLUID }}
         >
-          <AtmosphericField intensity="full" tone="ink" />
-
-          <motion.div
-            className="relative flex flex-col items-center gap-3"
-            initial={reduce ? false : { opacity: 0, y: 10, scale: 0.98 }}
-            animate={{ opacity: 1, y: 0, scale: 1 }}
-            transition={{ duration: reduce ? 0.01 : 0.42, ease: EASE_FLUID }}
-          >
-            <BrandMark size="lg" />
-            <BrandWordmark
-              className="text-base text-white"
-              accentClassName="text-panel-accent"
-            />
-          </motion.div>
-
-          {/* Riel indeterminado: no promete un porcentaje que no conocemos. */}
-          <div className="relative h-px w-48 overflow-hidden rounded-full bg-white/12">
-            {!reduce && (
-              <motion.span
-                className="absolute inset-y-0 w-1/3 rounded-full bg-panel-accent"
-                animate={{ x: ["-120%", "320%"] }}
-                transition={{ duration: 1.25, repeat: Infinity, ease: "easeInOut" }}
-              />
-            )}
-          </div>
-
-          <motion.p
-            className="relative text-xs font-medium tracking-wide text-panel-muted"
-            initial={reduce ? false : { opacity: 0 }}
-            animate={{ opacity: 1 }}
-            transition={{ delay: reduce ? 0 : 0.14, duration: 0.3 }}
-          >
-            {state.message}
-          </motion.p>
+          <AppBoot message={state.message} variant="overlay" />
         </motion.div>
       )}
     </AnimatePresence>

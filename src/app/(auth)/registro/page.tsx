@@ -23,6 +23,7 @@ import {
 import { Card } from "@/components/ui/Card";
 import { PulseLine } from "@/components/ui/PulseLine";
 import { useToast } from "@/components/ui/Toast";
+import { Stagger } from "@/components/motion";
 import { formatFieldList } from "@/lib/validation";
 import { cn } from "@/lib/utils";
 
@@ -242,137 +243,141 @@ export default function RegistroInstitucionalPage() {
       <form ref={formRef} onSubmit={handleSubmit} className="space-y-4" noValidate>
         {formError && <ClinicNotice status="danger">{formError}</ClinicNotice>}
 
-        <ClinicField
-          label="Nombre de la institución"
-          name="institution-name"
-          icon={Building2}
-          autoComplete="organization"
-          enterKeyHint="next"
-          placeholder="Hospital San Ángel, Centro Quirúrgico…"
-          value={form.hospitalName}
-          onChange={(value) => update("hospitalName", value)}
-          error={errors.hospitalName}
-          required
-        />
-
-        <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
+        {/* Mismo escalonado que en el acceso: el formulario es largo y
+            entrar de golpe lo vuelve un muro. */}
+        <Stagger className="space-y-4" step={0.05}>
           <ClinicField
-            label="Responsable"
-            name="responsible-name"
-            icon={User}
-            autoComplete="name"
+            label="Nombre de la institución"
+            name="institution-name"
+            icon={Building2}
+            autoComplete="organization"
             enterKeyHint="next"
-            placeholder="Nombre y apellidos"
-            value={form.responsibleName}
-            onChange={(value) => update("responsibleName", value)}
-            error={errors.responsibleName}
+            placeholder="Hospital San Ángel, Centro Quirúrgico…"
+            value={form.hospitalName}
+            onChange={(value) => update("hospitalName", value)}
+            error={errors.hospitalName}
             required
           />
-          <ClinicField
-            label="Teléfono institucional"
-            name="institution-phone"
-            type="tel"
-            icon={Phone}
-            autoComplete="tel"
-            inputMode="tel"
-            enterKeyHint="next"
-            placeholder="55 1234 5678"
-            value={form.phone}
-            onChange={(value) => update("phone", value)}
-            error={errors.phone}
-            required
-          />
-        </div>
 
-        <ClinicField
-          label="Correo del responsable"
-          name="responsible-email"
-          type="email"
-          icon={Mail}
-          autoComplete="username"
-          enterKeyHint="next"
-          spellCheck={false}
-          autoCapitalize="none"
-          autoCorrect="off"
-          placeholder="direccion@hospital.com"
-          value={form.responsibleEmail}
-          onChange={(value) => update("responsibleEmail", value)}
-          error={errors.responsibleEmail}
-          required
-        />
-
-        <div className="space-y-2.5">
           <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
             <ClinicField
-              label="Contraseña de administrador"
-              name="admin-password"
-              type="password"
-              icon={Lock}
-              autoComplete="new-password"
+              label="Responsable"
+              name="responsible-name"
+              icon={User}
+              autoComplete="name"
               enterKeyHint="next"
-              minLength={6}
-              placeholder="Mínimo 6 caracteres"
-              value={form.password}
-              onChange={(value) => update("password", value)}
-              error={errors.password}
+              placeholder="Nombre y apellidos"
+              value={form.responsibleName}
+              onChange={(value) => update("responsibleName", value)}
+              error={errors.responsibleName}
               required
             />
             <ClinicField
-              label="Confirmar contraseña"
-              name="admin-password-confirm"
-              type="password"
-              icon={ShieldCheck}
-              autoComplete="new-password"
-              enterKeyHint="done"
-              minLength={6}
-              placeholder="Repita la contraseña"
-              value={form.confirmPassword}
-              onChange={(value) => update("confirmPassword", value)}
-              error={errors.confirmPassword}
+              label="Teléfono institucional"
+              name="institution-phone"
+              type="tel"
+              icon={Phone}
+              autoComplete="tel"
+              inputMode="tel"
+              enterKeyHint="next"
+              placeholder="55 1234 5678"
+              value={form.phone}
+              onChange={(value) => update("phone", value)}
+              error={errors.phone}
               required
             />
           </div>
 
-          {strength.level > 0 ? (
-            <div
-              aria-live="polite"
-              className="flex items-center justify-between gap-3 px-0.5"
-            >
-              <div className="flex flex-1 gap-1.5" aria-hidden="true">
-                {[1, 2, 3].map((step) => (
-                  <span
-                    key={step}
-                    className={cn(
-                      "h-1 flex-1 rounded-full transition-colors duration-200",
-                      step <= strength.level
-                        ? strength.level === 1
-                          ? "bg-caution"
-                          : strength.level === 2
-                            ? "bg-primary"
-                            : "bg-stable"
-                        : "bg-border"
-                    )}
-                  />
-                ))}
-              </div>
-              <span className="text-[0.6875rem] font-medium text-text-tertiary">
-                {strength.label}
-              </span>
+          <ClinicField
+            label="Correo del responsable"
+            name="responsible-email"
+            type="email"
+            icon={Mail}
+            autoComplete="username"
+            enterKeyHint="next"
+            spellCheck={false}
+            autoCapitalize="none"
+            autoCorrect="off"
+            placeholder="direccion@hospital.com"
+            value={form.responsibleEmail}
+            onChange={(value) => update("responsibleEmail", value)}
+            error={errors.responsibleEmail}
+            required
+          />
+
+          <div className="space-y-2.5">
+            <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
+              <ClinicField
+                label="Contraseña de administrador"
+                name="admin-password"
+                type="password"
+                icon={Lock}
+                autoComplete="new-password"
+                enterKeyHint="next"
+                minLength={6}
+                placeholder="Mínimo 6 caracteres"
+                value={form.password}
+                onChange={(value) => update("password", value)}
+                error={errors.password}
+                required
+              />
+              <ClinicField
+                label="Confirmar contraseña"
+                name="admin-password-confirm"
+                type="password"
+                icon={ShieldCheck}
+                autoComplete="new-password"
+                enterKeyHint="done"
+                minLength={6}
+                placeholder="Repita la contraseña"
+                value={form.confirmPassword}
+                onChange={(value) => update("confirmPassword", value)}
+                error={errors.confirmPassword}
+                required
+              />
             </div>
-          ) : null}
-        </div>
 
-        <ClinicCheck
-          name="accept-terms"
-          isSelected={acceptTerms}
-          onChange={setAcceptTerms}
-          description="El registro habilita cuentas del personal de salud; no crea usuarios para los pacientes."
-        >
-          Acepto los términos de servicio y la política de confidencialidad de
-          datos clínicos.
-        </ClinicCheck>
+            {strength.level > 0 ? (
+              <div
+                aria-live="polite"
+                className="flex items-center justify-between gap-3 px-0.5"
+              >
+                <div className="flex flex-1 gap-1.5" aria-hidden="true">
+                  {[1, 2, 3].map((step) => (
+                    <span
+                      key={step}
+                      className={cn(
+                        "h-1 flex-1 rounded-full transition-colors duration-200",
+                        step <= strength.level
+                          ? strength.level === 1
+                            ? "bg-caution"
+                            : strength.level === 2
+                              ? "bg-primary"
+                              : "bg-stable"
+                          : "bg-border"
+                      )}
+                    />
+                  ))}
+                </div>
+                <span className="text-[0.6875rem] font-medium text-text-tertiary">
+                  {strength.label}
+                </span>
+              </div>
+            ) : null}
+          </div>
 
-        <ClinicSubmit pending={isLoading}>Registrar institución</ClinicSubmit>
+          <ClinicCheck
+            name="accept-terms"
+            isSelected={acceptTerms}
+            onChange={setAcceptTerms}
+            description="El registro habilita cuentas del personal de salud; no crea usuarios para los pacientes."
+          >
+            Acepto los términos de servicio y la política de confidencialidad de
+            datos clínicos.
+          </ClinicCheck>
+
+          <ClinicSubmit pending={isLoading}>Registrar institución</ClinicSubmit>
+        </Stagger>
       </form>
 
       <footer className="border-t border-border pt-5 text-center text-xs text-text-secondary">

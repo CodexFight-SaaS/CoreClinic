@@ -167,7 +167,9 @@ export default function AuthLayout({
       {/* ------------------------------------------------------ Panel de acceso */}
       <main className="flex flex-1 flex-col bg-canvas">
         {/* Marca compacta en móvil */}
-        <div className="flex items-center justify-between border-b border-border bg-surface px-4 py-3.5 lg:hidden">
+        {/* Fija como las cabeceras del espacio clínico y del asistente: era la
+            única del producto que se iba con el scroll. */}
+        <div className="sticky top-0 z-40 flex items-center justify-between border-b border-border bg-surface/95 px-4 py-3.5 backdrop-blur-md lg:hidden">
           <div className="flex items-center gap-2.5">
             <BrandMark size="sm" />
             <div>

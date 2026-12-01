@@ -4,6 +4,7 @@ import React from "react";
 import {
   motion,
   useMotionValue,
+  useScroll,
   useSpring,
   useTransform,
   type MotionValue,
@@ -105,18 +106,29 @@ function OrbLayer({
   orb,
   pointerX,
   pointerY,
+  scroll,
   range,
   isStill,
 }: {
   orb: Orb;
   pointerX: MotionValue<number>;
   pointerY: MotionValue<number>;
+  scroll: MotionValue<number>;
   range: number;
   isStill: boolean;
 }) {
   const shift = range * orb.depth;
   const x = useTransform(pointerX, (value) => value * shift);
-  const y = useTransform(pointerY, (value) => value * shift);
+
+  /* El eje vertical suma dos cosas: el puntero y el scroll. Las capas del
+     fondo se quedan atrás respecto del contenido —se mueven una fracción de
+     lo que se desplaza la página—, y es esa diferencia de velocidad, no el
+     movimiento en sí, la que produce la profundidad. */
+  const y = useTransform(
+    [pointerY, scroll] as const,
+    ([puntero, desplazamiento]: number[]) =>
+      puntero * shift - desplazamiento * 0.12 * orb.depth
+  );
 
   return (
     <motion.span
@@ -193,6 +205,18 @@ const AtmosphericFieldLayers: React.FC<AtmosphericFieldProps> = ({
   const springX = useSpring(pointerX, { stiffness: 42, damping: 22, mass: 0.9 });
   const springY = useSpring(pointerY, { stiffness: 42, damping: 22, mass: 0.9 });
 
+  /* Paralaje de scroll. `useScroll` se alimenta del evento de desplazamiento,
+     así que no hay un oyente propio compitiendo con el del puntero. */
+  const { scrollY } = useScroll();
+  const scrollSuave = useSpring(scrollY, {
+    stiffness: 60,
+    damping: 26,
+    mass: 0.6,
+  });
+  /* Con movimiento reducido el campo no se desplaza con el scroll: se
+     alimenta de un valor fijo en lugar del de desplazamiento. */
+  const scrollQuieto = useMotionValue(0);
+
   React.useEffect(() => {
     if (reduce) return;
     // Sin puntero fino no hay paralaje que seguir: en táctil queda la deriva.
@@ -245,6 +269,7 @@ const AtmosphericFieldLayers: React.FC<AtmosphericFieldProps> = ({
           pointerX={springX}
           pointerY={springY}
           range={RANGE[intensity]}
+          scroll={reduce ? scrollQuieto : scrollSuave}
         />
       ))}
     </div>
