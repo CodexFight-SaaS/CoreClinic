@@ -1,9 +1,9 @@
 import React, { useState } from 'react';
 import { AnimatePresence, motion } from 'motion/react';
 import { Button } from '@heroui/react';
-import { DEMO_SESSIONS, MEDIA_ASSETS } from '../data/clinicalSeed';
+import { DEMO_SESSIONS } from '../data/clinicalSeed';
 import { ActiveSession, ScreenId } from '../types/clinical';
-import { SmartImage } from '../components/SmartImage';
+import { LoginCarousel } from '../components/LoginCarousel';
 import { CodexFightCredit, CoreClinicLogo } from '../components/Brand';
 import { FormCheckbox, FormField } from '../components/FormField';
 import { ThemeQuickToggle } from '../components/Theme';
@@ -124,17 +124,8 @@ export const LoginScreen: React.FC<LoginScreenProps> = ({ onLogin, onNavigate })
             </p>
           </motion.div>
 
-          {/* Imagen arquitectónica del hospital */}
-          <motion.div
-            variants={staggerItemVariants}
-            className="hidden lg:block rounded-[12px] overflow-hidden border border-brand-raised h-64 xl:h-80"
-          >
-            <SmartImage
-              src={MEDIA_ASSETS.hospitalLobby}
-              fallbackSrc={MEDIA_ASSETS.hospitalLobbyFallback}
-              alt="Vestíbulo moderno del Hospital General San Ángel"
-              className="w-full h-full object-cover"
-            />
+          <motion.div variants={staggerItemVariants} className="hidden lg:block">
+            <LoginCarousel className="h-[clamp(15rem,42vh,26rem)]" />
           </motion.div>
         </StaggerContainer>
 
@@ -331,6 +322,7 @@ export const LoginScreen: React.FC<LoginScreenProps> = ({ onLogin, onNavigate })
             </button>
           </footer>
         </motion.div>
+        <LoginCarousel className="lg:hidden w-full max-w-md h-56 shrink-0" />
         <CodexFightCredit className="text-light-on-surface-variant" logoClassName="w-28" />
       </main>
 
