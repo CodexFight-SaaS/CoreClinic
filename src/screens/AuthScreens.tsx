@@ -199,15 +199,37 @@ export const LoginScreen: React.FC<LoginScreenProps> = ({ onLogin, onNavigate })
                     type="button"
                     whileHover={{ y: -1 }}
                     whileTap={{ scale: 0.98 }}
+                    aria-pressed={active}
                     onClick={() => handleSelectRole(item.key)}
-                    className={`min-h-10 px-2.5 py-1.5 rounded-[8px] font-label text-[12px] font-semibold text-left flex items-center gap-1.5 transition-colors whitespace-nowrap ${
+                    className={`relative min-h-10 px-2.5 py-1.5 rounded-[8px] border font-label text-[12px] font-semibold text-left flex items-center gap-1.5 transition-colors duration-200 whitespace-nowrap bg-light-surface-container-lowest border-light-outline-variant ${
                       active
-                        ? 'bg-light-primary text-light-on-primary'
-                        : 'bg-light-surface-container-lowest text-light-on-surface border border-light-outline-variant hover:bg-light-surface-container'
+                        ? 'z-10 text-light-on-primary'
+                        : 'text-light-on-surface hover:bg-light-surface-container'
                     }`}
                   >
-                    <span className="material-symbols-outlined text-[16px]">{item.icon}</span>
-                    <span>{item.label}</span>
+                    {active && (
+                      <motion.span
+                        layoutId="login-role-active"
+                        aria-hidden="true"
+                        transition={{ type: 'spring', stiffness: 420, damping: 32 }}
+                        style={{ borderRadius: 8 }}
+                        className="absolute -inset-px bg-light-primary"
+                      />
+                    )}
+                    <motion.span
+                      aria-hidden="true"
+                      initial={false}
+                      animate={
+                        active
+                          ? { scale: [1, 1.3, 1], rotate: [0, -10, 0] }
+                          : { scale: 1, rotate: 0 }
+                      }
+                      transition={{ duration: 0.4, ease: CLINICAL_EASE }}
+                      className="relative z-10 material-symbols-outlined text-[16px]"
+                    >
+                      {item.icon}
+                    </motion.span>
+                    <span className="relative z-10">{item.label}</span>
                   </motion.button>
                 );
               })}
@@ -216,6 +238,7 @@ export const LoginScreen: React.FC<LoginScreenProps> = ({ onLogin, onNavigate })
 
           <form onSubmit={handleSubmit} className="flex flex-col gap-4">
             <FormField
+              swapKey={selectedRole}
               label="Correo institucional"
               type="email"
               icon="mail"
@@ -225,6 +248,8 @@ export const LoginScreen: React.FC<LoginScreenProps> = ({ onLogin, onNavigate })
               isRequired
             />
             <FormField
+              swapKey={selectedRole}
+              swapDelay={0.14}
               label="Contraseña"
               type="password"
               icon="lock"
