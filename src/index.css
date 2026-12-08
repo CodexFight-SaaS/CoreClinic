@@ -1,0 +1,307 @@
+@import "tailwindcss";
+@import "@heroui/styles";
+
+/* `static`: las gráficas y el logo leen estos tokens desde TSX con var(). */
+@theme static {
+  /* Semantic Status Colors */
+  --color-success: #146C43;
+  --color-on-success: #FFFFFF;
+  --color-success-container: #D1F2E0;
+  --color-on-success-container: #0B462B;
+  --color-warning: #8A4B08;
+  --color-on-warning: #FFFFFF;
+  --color-warning-container: #FFE8CC;
+  --color-on-warning-container: #5C3002;
+  --color-info: #0C5A8A;
+  --color-on-info: #FFFFFF;
+  --color-info-container: #D6EEFF;
+  --color-on-info-container: #063B5C;
+
+  /* Light Clinical Theme Tokens */
+  --color-light-primary: #005158;
+  --color-light-on-primary: #FFFFFF;
+  --color-light-primary-container: #0B6B73;
+  --color-light-on-primary-container: #9CE9F2;
+  --color-light-secondary: #486366;
+  --color-light-on-secondary: #FFFFFF;
+  --color-light-secondary-container: #CAE8EB;
+  --color-light-on-secondary-container: #4E696C;
+  --color-light-tertiary: #6F3C13;
+  --color-light-on-tertiary: #FFFFFF;
+  --color-light-tertiary-container: #8B5328;
+  --color-light-on-tertiary-container: #FFD4B8;
+  --color-light-error: #BA1A1A;
+  --color-light-on-error: #FFFFFF;
+  --color-light-error-container: #FFDAD6;
+  --color-light-on-error-container: #93000A;
+  --color-light-background: #F7FAFA;
+  --color-light-on-background: #181C1D;
+  --color-light-surface: #F7FAFA;
+  --color-light-surface-dim: #D8DADB;
+  --color-light-surface-bright: #F7FAFA;
+  --color-light-surface-container-lowest: #FFFFFF;
+  --color-light-surface-container-low: #F1F4F4;
+  --color-light-surface-container: #ECEEEE;
+  --color-light-surface-container-high: #E6E9E9;
+  --color-light-surface-container-highest: #E0E3E3;
+  --color-light-on-surface: #181C1D;
+  --color-light-surface-variant: #DAE4E6;
+  --color-light-on-surface-variant: #3F494A;
+  --color-light-outline: #6F797A;
+  --color-light-outline-variant: #BEC8CA;
+  --color-light-inverse-surface: #2D3131;
+  --color-light-inverse-on-surface: #EEF1F1;
+  --color-light-inverse-primary: #86D3DC;
+
+  /* Panel institucional: verde en ambos temas, siempre con texto claro */
+  --color-brand: #005158;
+  --color-brand-raised: #0B6B73;
+  --color-brand-ink: #FFFFFF;
+  --color-brand-muted: #A6E7EE;
+
+  /* Typography */
+  --font-display: "Plus Jakarta Sans", ui-sans-serif, system-ui, sans-serif;
+  --font-headline: "Plus Jakarta Sans", ui-sans-serif, system-ui, sans-serif;
+  --font-title: "Plus Jakarta Sans", ui-sans-serif, system-ui, sans-serif;
+  --font-body: "DM Sans", ui-sans-serif, system-ui, sans-serif;
+  --font-label: "DM Sans", ui-sans-serif, system-ui, sans-serif;
+  --font-mono: "IBM Plex Mono", ui-monospace, SFMono-Regular, monospace;
+
+  /* Spacing Gutters */
+  --spacing-gutter-xs: 4px;
+  --spacing-gutter-sm: 8px;
+  --spacing-gutter-md: 16px;
+  --spacing-gutter-lg: 24px;
+  --spacing-gutter-xl: 32px;
+  --spacing-section: 40px;
+
+  /* Radius */
+  --radius-sm: 6px;
+  --radius-md: 12px;
+  --radius-lg: 16px;
+  --radius-xl: 24px;
+}
+
+:root {
+  --brand-core: #12909B;
+  --brand-core-on-panel: #86E3EC;
+  --chart-1: #005158;
+  --chart-2: #5DB8C2;
+}
+
+/* ============================================================================
+ * Tema oscuro. Los tokens conservan su nombre (`light-*` viene de la plantilla);
+ * aquí solo cambia su valor, por lo que todas las pantallas responden al instante.
+ * ========================================================================== */
+.dark {
+  --color-success: #7BD3A2;
+  --color-on-success: #00391F;
+  --color-success-container: #12382A;
+  --color-on-success-container: #B4F0CF;
+  --color-warning: #F2B872;
+  --color-on-warning: #452700;
+  --color-warning-container: #43290A;
+  --color-on-warning-container: #FFDDB5;
+  --color-info: #8CCBF5;
+  --color-on-info: #00344F;
+  --color-info-container: #10334A;
+  --color-on-info-container: #CDE7FA;
+
+  --color-light-primary: #7FD4DC;
+  --color-light-on-primary: #00363B;
+  --color-light-primary-container: #A2E7ED;
+  --color-light-on-primary-container: #00474D;
+  --color-light-secondary: #AFCBCE;
+  --color-light-on-secondary: #1A3437;
+  --color-light-secondary-container: #17393C;
+  --color-light-on-secondary-container: #B9DADD;
+  --color-light-tertiary: #FFB785;
+  --color-light-on-tertiary: #4E2600;
+  --color-light-tertiary-container: #5A3214;
+  --color-light-on-tertiary-container: #FFDCC6;
+  --color-light-error: #FFB4AB;
+  --color-light-on-error: #690005;
+  --color-light-error-container: #551A17;
+  --color-light-on-error-container: #FFDAD6;
+  --color-light-background: #0D1213;
+  --color-light-on-background: #E3E9E9;
+  --color-light-surface: #0D1213;
+  --color-light-surface-dim: #0D1213;
+  --color-light-surface-bright: #333B3C;
+  --color-light-surface-container-lowest: #151C1D;
+  --color-light-surface-container-low: #1B2425;
+  --color-light-surface-container: #222C2D;
+  --color-light-surface-container-high: #2A3536;
+  --color-light-surface-container-highest: #344041;
+  --color-light-on-surface: #E3E9E9;
+  --color-light-surface-variant: #3F494A;
+  --color-light-on-surface-variant: #B4C1C2;
+  --color-light-outline: #8B999A;
+  --color-light-outline-variant: #303C3D;
+  --color-light-inverse-surface: #E3E9E9;
+  --color-light-inverse-on-surface: #2D3131;
+  --color-light-inverse-primary: #005158;
+
+  --color-brand: #0A2E32;
+  --color-brand-raised: #14474C;
+
+  --brand-core: #E3E9E9;
+  --chart-1: #7FD4DC;
+  --chart-2: #3A7D84;
+}
+
+/* HeroUI toma la misma paleta en ambos temas. */
+:root,
+.light,
+.dark {
+  --radius: 0.5rem;
+  --field-radius: 10px;
+  --field-border-width: 1px;
+  --background: var(--color-light-surface);
+  --foreground: var(--color-light-on-surface);
+  --surface: var(--color-light-surface-container-lowest);
+  --overlay: var(--color-light-surface-container-lowest);
+  --muted: var(--color-light-on-surface-variant);
+  --accent: var(--color-light-primary);
+  --accent-foreground: var(--color-light-on-primary);
+  --accent-hover: var(--color-light-primary-container);
+  --default: var(--color-light-surface-container);
+  --default-foreground: var(--color-light-on-surface);
+  --field-background: var(--color-light-surface-container-lowest);
+  --field-foreground: var(--color-light-on-surface);
+  --field-placeholder: var(--color-light-outline);
+  --field-border: var(--color-light-outline-variant);
+  --field-shadow: none;
+  --success: var(--color-success);
+  --success-foreground: var(--color-on-success);
+  --warning: var(--color-warning);
+  --warning-foreground: var(--color-on-warning);
+  --danger: var(--color-light-error);
+  --danger-foreground: var(--color-light-on-error);
+  --border: var(--color-light-outline-variant);
+  --separator: var(--color-light-outline-variant);
+  --focus: var(--color-light-primary);
+}
+
+/* Cambio de tema: el tema nuevo se revela en círculo desde el control usado. */
+:root {
+  view-transition-name: root;
+}
+::view-transition-old(root) {
+  animation: none;
+}
+::view-transition-new(root) {
+  mix-blend-mode: normal;
+  animation: theme-reveal 420ms cubic-bezier(0.16, 1, 0.3, 1);
+}
+@keyframes theme-reveal {
+  from {
+    clip-path: circle(0 at var(--theme-x, 50%) var(--theme-y, 0));
+  }
+  to {
+    clip-path: circle(var(--theme-r, 150%) at var(--theme-x, 50%) var(--theme-y, 0));
+  }
+}
+
+.codexfight-logo {
+  display: inline-block;
+  flex-shrink: 0;
+  aspect-ratio: 597 / 201;
+  background-color: currentColor;
+  -webkit-mask: url("/brand/codexfight.png") center / contain no-repeat;
+  mask: url("/brand/codexfight.png") center / contain no-repeat;
+}
+
+/* En teléfono cada fila de tabla se lee como ficha, sin desplazamiento lateral. */
+@media (max-width: 639.98px) {
+  .stack-table,
+  .stack-table tbody,
+  .stack-table tr,
+  .stack-table td {
+    display: block;
+    width: 100%;
+  }
+  .stack-table thead {
+    display: none;
+  }
+  .stack-table tr {
+    padding: 12px 16px;
+  }
+  .stack-table td {
+    padding: 4px 0;
+    text-align: left;
+    white-space: normal;
+  }
+  .stack-table td[data-label] {
+    display: flex;
+    align-items: baseline;
+    justify-content: space-between;
+    gap: 16px;
+    text-align: right;
+  }
+  .stack-table td[data-label]::before {
+    content: attr(data-label);
+    flex-shrink: 0;
+    font-family: var(--font-label);
+    font-size: 12px;
+    font-weight: 500;
+    color: var(--color-light-on-surface-variant);
+  }
+
+  /* Métricas en dos columnas compactas. */
+  .metric-grid > * {
+    padding: 14px;
+  }
+  .metric-grid > * > div {
+    flex-wrap: wrap;
+  }
+
+  /* iOS amplía la página al enfocar campos de menos de 16px. */
+  input:not([type="checkbox"]):not([type="radio"]),
+  select,
+  textarea {
+    font-size: 16px !important;
+  }
+}
+
+@layer base {
+  html {
+    font-family: var(--font-body);
+    color: var(--color-light-on-surface);
+    background-color: var(--color-light-surface);
+  }
+
+  h1, h2, h3, h4 {
+    font-family: var(--font-headline);
+    text-wrap: balance;
+  }
+
+  .tabular-nums {
+    font-variant-numeric: tabular-nums;
+  }
+}
+
+.material-symbols-outlined {
+  display: inline-block;
+  width: 1em;
+  height: 1em;
+  line-height: 1 !important;
+  box-sizing: content-box;
+  flex-shrink: 0;
+  overflow: hidden;
+  white-space: nowrap;
+  direction: ltr;
+  vertical-align: middle;
+}
+
+.material-fill {
+  font-variation-settings: 'FILL' 1;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+  }
+}

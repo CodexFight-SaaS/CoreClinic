@@ -1,0 +1,6 @@
+{
+  "name": "CoreClinic — Gestión hospitalaria",
+  "description": "Sistema web integral de operación hospitalaria para Hospital General San Ángel: agenda clínica, expediente electrónico, consulta, triage, camas, órdenes y control de roles.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}

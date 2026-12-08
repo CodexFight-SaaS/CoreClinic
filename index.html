@@ -1,0 +1,47 @@
+<!doctype html>
+<html lang="es-MX">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+    <meta name="theme-color" content="#F7FAFA" />
+    <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
+    <link rel="apple-touch-icon" href="/brand/apple-touch-icon.png" />
+    <script>
+      // Fija el tema antes del primer pintado para evitar un destello.
+      (function () {
+        var m = null;
+        try { m = localStorage.getItem('coreclinic.theme'); } catch (e) {}
+        var dark = m === 'dark' || (m !== 'light' && matchMedia('(prefers-color-scheme: dark)').matches);
+        var r = document.documentElement;
+        r.classList.add(dark ? 'dark' : 'light');
+        r.dataset.theme = dark ? 'dark' : 'light';
+      })();
+    </script>
+    <title>CoreClinic — Gestión hospitalaria</title>
+    <meta
+      name="description"
+      content="Sistema web integral de operación hospitalaria para Hospital General San Ángel: agenda clínica, expediente electrónico, consulta, triage, camas, órdenes y control de roles."
+    />
+    <meta property="og:title" content="CoreClinic — Gestión hospitalaria" />
+    <meta
+      property="og:description"
+      content="Sistema web integral de operación hospitalaria para Hospital General San Ángel."
+    />
+    <meta property="og:type" content="website" />
+    <meta name="twitter:card" content="summary_large_image" />
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link
+      href="https://fonts.googleapis.com/css2?family=DM+Sans:ital,opsz,wght@0,9..40,400..700;1,9..40,400..600&family=IBM+Plex+Mono:wght@400;500;600&family=Plus+Jakarta+Sans:wght@500;600;700;800&display=swap"
+      rel="stylesheet"
+    />
+    <!-- En una capa propia para que las clases de tamaño de Tailwind ganen a los 24px de Google. -->
+    <style>
+      @import url("https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&display=block") layer(icons);
+    </style>
+  </head>
+  <body class="bg-light-surface text-light-on-surface font-body antialiased selection:bg-light-secondary-container selection:text-light-primary">
+    <div id="root"></div>
+    <script type="module" src="/src/main.tsx"></script>
+  </body>
+</html>
