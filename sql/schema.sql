@@ -1,5 +1,5 @@
 -- CoreClinic: tablas de autenticación (MySQL 8 o MariaDB 10.5+)
--- Uso: mysql -u USUARIO -p NOMBRE_DE_LA_BASE < backend/database/schema.sql
+-- Uso: mysql -u USUARIO -p NOMBRE_DE_LA_BASE < sql/schema.sql
 -- La base debe existir y usar utf8mb4. Se puede ejecutar más de una vez sin borrar datos.
 
 SET NAMES utf8mb4;
